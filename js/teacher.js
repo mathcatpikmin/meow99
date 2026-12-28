@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=17`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=18`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');

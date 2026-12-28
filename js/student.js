@@ -4,9 +4,11 @@ const Student = {
     app.classList.remove('fit'); app.innerHTML = `<h1>🐾 乘法遊樂園</h1><div class="card col">
       <div class="row">${['orange', 'calico', 'shiba', 'rabbit', 'panda', 'penguin'].map((k, i) => `<span class="bob" style="animation-delay:${i * .15}s">${chibi(k, COLORS[i], 70)}</span>`).join('')}</div>
       <h2>小朋友進入遊戲室</h2>
+      <button class="pink" id="scan">📷 掃描進入遊戲</button>
+      <div class="hint">或輸入房間號碼和密碼</div>
       <label>房間號碼 <input id="code" inputmode="numeric" maxlength="4" size="6" value="${esc(code)}"></label>
       <label>房間密碼 <input id="pw" inputmode="numeric" maxlength="4" size="6" value="${esc(pass)}"></label>
-      <button class="pink" id="go">進入遊戲室</button>
+      <button class="mint" id="go">進入遊戲室</button>
       <div class="row"><button class="white small" id="demo">單機試玩（電腦陪玩）</button><button class="white small" id="teach">老師登入</button></div>
       ${Net.live ? '' : '<div class="warn">目前是單機測試模式：只有同一台電腦的分頁能互相連線。</div>'}
     </div>`;
@@ -20,7 +22,8 @@ const Student = {
         Student.enter(rk);
       } catch (e) { toast('連線失敗，請再按一次'); console.error(e); }
     };
-    $('#teach').onclick = () => Teacher.login();
+    $('#scan').onclick = () => Scanner.open((r, p) => Student.join(r, p));
+    $('#teach').onclick = () => { Scanner.close(); Teacher.login(); };
     $('#demo').onclick = () => Student.demo();
     if (code && pass) $('#go').click();
   },
