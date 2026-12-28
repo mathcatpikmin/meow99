@@ -33,6 +33,7 @@ const GAMES = {
   boss:    { name: '合力打魔王', icon: '🐲', desc: '連續答對，combo 越高攻擊越強！' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
+const SHORT_URL = 'is.gd/meow99';   // 轉到遊戲首頁，掃不到 QR code 時用打的
 const GOAL = { race: 40, penguin: 18 }, TUG_CELLS = 10;
 const BOSS_SEC = { 2: '簡單（血量較少）', 1: '正常', 0.5: '困難（要靠連擊才打得倒）' };
 // 魔王血量＝遊戲秒數 × 組數 × 係數

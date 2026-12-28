@@ -90,7 +90,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=31`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=32`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -98,8 +98,8 @@ const Teacher = {
     function lobby() {
       app.classList.remove('tv'); app.classList.add('lob');
       app.innerHTML = `<h2>🐾 掃描 QR code 進入遊戲室</h2>
-      <div class="card row" style="gap:28px"><div class="qr">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
-        <div class="col"><div style="font-size:30px">房間號碼 <span style="font-size:54px;color:#ff6f91">${code}</span></div><div style="font-size:30px">密碼 <span style="font-size:54px;color:#ff6f91">${pw}</span></div>
+      <div class="card row" style="gap:28px"><div class="qr" title="點一下放大">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
+        <div class="col"><div class="short">掃不到？打網址 <b>${SHORT_URL}</b></div><div style="font-size:30px">房間號碼 <span style="font-size:54px;color:#ff6f91">${code}</span></div><div style="font-size:30px">密碼 <span style="font-size:54px;color:#ff6f91">${pw}</span></div>
         ${Net.live ? '' : '<div class="warn">單機測試模式：平板還連不進來</div><a href="' + url + '" target="_blank">開一個學生分頁</a>'}</div></div>
       <div class="card row" id="teams"></div>
       <div class="card"><h2>選一個遊戲開始（每人一棒，時間到全班暫停）</h2><div class="grid">${Object.entries(GAMES).map(([k, g]) => `<button class="gamecard" data-g="${k}"><span class="ico">${g.icon}</span>${g.name}<div class="hint">${g.desc}</div></button>`).join('')}</div>
@@ -117,6 +117,11 @@ const Teacher = {
         Engine.start(rk, room, b.dataset.g, mode);
       });
       $('#review').onclick = () => { view = 'review'; review(); };
+      $('.qr').onclick = () => {   // 放大給全班掃：點任何地方關閉
+        const z = document.createElement('div'); z.id = 'qrZoom';
+        z.innerHTML = `<div class="zq">${qr.createSvgTag({ scalable: true, margin: 2 })}</div><div class="zi"><p>掃不到？打開瀏覽器輸入</p><b class="zu">${SHORT_URL}</b><p>房間號碼 <b>${code}</b></p><p>密碼 <b>${pw}</b></p><button class="white">✕ 關閉</button></div>`;
+        z.onclick = () => z.remove(); app.appendChild(z);
+      };
       $('#leave').onclick = async () => { if (confirm('要關閉這個房間嗎？')) { await Net.set(base, null); leave(); } };
       teams();
     }
@@ -248,7 +253,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v31`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v32`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);
