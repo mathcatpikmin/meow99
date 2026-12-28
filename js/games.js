@@ -1,0 +1,152 @@
+// 六款遊戲的畫面。ctx: {room(), me, ask(fact), answer(ok, fact), level, busy()}
+function arenaLanes(el, room, me, kind) {
+  const goal = GOAL[kind], ids = teamList(room).map(([id]) => id).join();
+  if (el.dataset.ids !== ids) {
+    el.dataset.ids = ids;
+    el.innerHTML = teamList(room).map(([id, t]) => `<div class="lane ${id === me ? 'me' : ''}" data-id="${id}">
+      <span class="tag">${teamName(id)}${t.bot ? '（電腦）' : ''}${id === me ? ' ★' : ''} <b></b></span>
+      ${kind === 'penguin' ? [1,2,3,4,5].map(i => `<span class="floe" style="left:${i * 16}%"></span>`).join('') : ''}
+      <div class="runner">${kind === 'race' ? car(t.char, t.color, 46) : chibi(t.char, t.color, 46, 'happy', 'snow')}</div>
+      <div class="goal"></div></div>`).join('');
+  }
+  teamList(room).forEach(([id, t]) => {
+    const lane = $(`[data-id="${id}"]`, el); if (!lane) return;
+    const r = run(t, room), p = Math.min(1, r.pos / goal);
+    $('.runner', lane).style.left = `calc(${p} * (100% - 96px))`;
+    $('.tag b', lane).textContent = (r.tangled ? (kind === 'penguin' ? '❄️' : '🧶') : '') + (r.shield ? (kind === 'penguin' ? '🛖' : '🐾') : '');
+  });
+}
+// 大螢幕：每組一格，顯示該組畫面與答題情況
+function teamPanels(el, room) {
+  const list = teamList(room), ids = list.map(([id]) => id).join(), race = room.meta.game === 'race';
+  const view = race ? cockpitView : room.meta.game === 'penguin' ? iceView : null;
+  if (el.dataset.ids !== ids) {
+    el.dataset.ids = ids;
+    el.className = 'panels ' + (list.length <= 2 ? 'p2' : list.length <= 4 ? 'p4' : 'p6');
+    el.innerHTML = list.map(([id]) => `<div class="panel" data-id="${id}"><div class="ph"></div>${view ? '<canvas></canvas>' : '<div class="pc"></div>'}<div class="pf"></div></div>`).join('');
+    if (view) list.forEach(([id]) => { const c = $(`[data-id="${id}"] canvas`, el); c.room = room; view(c, () => c.room, id, true); });
+  }
+  const order = ranking(room).map(x => x.id);
+  list.forEach(([id, t]) => {
+    const p = $(`[data-id="${id}"]`, el), r = run(t, room), d = driverOf(t, room), rank = order.indexOf(id) + 1;
+    if (view) $('canvas', p).room = room;
+    else if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
+    const head = `<b class="rk">${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號${race ? '駕駛' : ''}` : ''}</span>`;
+    const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
+    if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
+    if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;
+  });
+}
+function scoreArena(el, room, me) {
+  const g = room.meta.game;
+  if (g === 'race') {
+    if (!me) { el.className = 'arena'; return circuitView(el, room, null); }
+    el.className = 'arena cockpit';
+    if (!$('canvas', el)) { el.innerHTML = '<canvas></canvas><div class="mini"></div>'; const c = $('canvas', el); c.getRoom = () => c.room; c.room = room; cockpitView(c, c.getRoom, me); }
+    $('canvas', el).room = room;
+    return circuitView($('.mini', el), room, me);
+  }
+  if (g === 'penguin') {
+    if (!me) { el.className = 'arena sea'; return arenaLanes(el, room, me, g); }
+    el.className = 'arena cockpit';
+    if (!$('canvas', el)) { el.innerHTML = '<canvas></canvas>'; const c = $('canvas', el); c.room = room; iceView(c, () => c.room, me); }
+    $('canvas', el).room = room;
+    return;
+  }
+  if (g === 'tug') {
+    const ids = teamList(room).map(([id]) => id).join();
+    if (el.dataset.ids !== ids) {
+      el.dataset.ids = ids;
+      const side = s => teamList(room).filter(([id]) => sideOf(id) === s).map(([id, t]) => `<div style="text-align:center">${chibi(t.char, t.color, 70)}<div style="font-size:13px">${id === me ? '★' : ''}${teamName(id)}</div></div>`).join('');
+      el.innerHTML = `<div class="tug"><div class="mid"></div><div class="rope"><span class="flag">🚩</span></div><div class="side" style="left:4%">${side('L')}</div><div class="side" style="right:4%">${side('R')}</div></div>`;
+    }
+    const shift = Math.max(-1, Math.min(1, tugDiff(room) / TUG_GOAL)) * -el.clientWidth * .2;
+    $$('.rope,.side', el).forEach(x => x.style.transform = `translateX(${shift}px)`);
+    return;
+  }
+  if (g === 'boss') {
+    const max = bossMax(room), dmg = Math.min(max, bossDmg(room));
+    if (el.dataset.ids !== 'boss') { el.dataset.ids = 'boss'; el.innerHTML = `<div class="boss"><div class="hp"><i></i><span></span></div><div class="dr"></div><div class="row">${teamList(room).map(([, t]) => chibi(t.char, t.color, 46)).join('')}</div></div>`; el.dataset.dmg = -1; }
+    $('.hp i', el).style.width = (100 - dmg / max * 100) + '%';
+    $('.hp span', el).textContent = `魔王血量 ${max - dmg} / ${max}`;
+    if (+el.dataset.dmg !== dmg) {
+      const hit = +el.dataset.dmg >= 0; el.dataset.dmg = dmg;
+      $('.dr', el).innerHTML = dragon(hit);
+      if (hit) { const z = document.createElement('span'); z.className = 'zap'; z.textContent = pick(['✨', '⚡', '🔥', '⭐']); $('.boss', el).appendChild(z); setTimeout(() => z.remove(), 500); setTimeout(() => $('.dr', el) && ($('.dr', el).innerHTML = dragon(false)), 350); }
+    }
+    return;
+  }
+  // 氣球、蛋糕：分數排行
+  el.className = 'arena';
+  el.innerHTML = `<div class="row" style="padding:4px">${teamList(room).map(([id, t]) => `<div style="text-align:center;${id === me ? 'background:#fff0c2;border-radius:14px' : ''};padding:0 8px">${chibi(t.char, t.color, 40)}<div>${teamName(id)}　${g === 'cake' ? '🍰' : '🎈'} ${run(t, room).score}</div></div>`).join('')}</div>`;
+}
+
+const Play = {
+  quiz(box, ctx) {   // 賽車、拔河、企鵝、魔王：選答案
+    let f;
+    const next = () => {
+      f = ctx.ask(newFact(ctx.cfg, f));
+      const lv = LEVELS[ctx.cfg.level];
+      box.innerHTML = `<div class="question">${f.a} × ${f.b} = ？</div><div class="choices">${choicesFor(f, lv.choices).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div><div class="dots"></div>`;
+      $$('.choices button', box).forEach(btn => btn.onpointerdown = () => {
+        if (ctx.locked() || btn.disabled) return;
+        if (+btn.dataset.v === f.a * f.b) { btn.classList.add('on', 'pop'); ctx.answer(true, f); ctx.after(next, ctx.gapMs); }
+        else {
+          btn.disabled = true; btn.classList.add('shake'); ctx.answer(false, f);
+          dotsInto($('.dots', box), f.a, f.b, 1000 / f.a);
+          // 連錯三題車子拋錨：冷靜 3 秒後換一題
+          if (ctx.broken()) { box.classList.add('broken'); ctx.after(() => { box.classList.remove('broken'); next(); }, 3000); } else ctx.lock(ctx.pause);
+        }
+      });
+    };
+    next();
+    return { bot() { ctx.answer(Math.random() < .8, f, true); next(); } };
+  },
+  balloon(box, ctx) {
+    let target, facts, left;
+    const next = () => {
+      const base = newFact(ctx.cfg, null); base.b = 2 + rnd(8); target = base.a * base.b;
+      facts = [];
+      for (let a = 2; a <= 9; a++) if (target % a === 0 && target / a <= 9 && (ctx.cfg.tables.includes(a) || ctx.cfg.tables.includes(target / a))) facts.push({ a, b: target / a });
+      ctx.ask({ text: `找出等於 ${target} 的氣球` });
+      facts = shuffle(facts).slice(0, 4); left = facts.length;
+      const all = [...facts]; let guard = 0;
+      while (all.length < 8 && guard++ < 200) { const f = newFact(ctx.cfg); if (f.a * f.b !== target && !all.some(x => x.a === f.a && x.b === f.b)) all.push(f); }
+      box.innerHTML = `<h2>戳破所有等於 <span style="font-size:1.8em;color:#ff6f91">${target}</span> 的氣球（<span class="left">${left}</span> 顆）</h2><div class="balloons">${shuffle(all).map(f => `<button class="balloon" style="background:${pick(COLORS)}55" data-a="${f.a}" data-b="${f.b}">${f.a}×${f.b}</button>`).join('')}</div><div class="dots"></div>`;
+      $$('.balloon', box).forEach(btn => btn.onpointerdown = () => {
+        if (ctx.locked()) return;
+        const f = { a: +btn.dataset.a, b: +btn.dataset.b };
+        if (f.a * f.b === target) { btn.classList.add('gone'); left--; $('.left', box).textContent = left; ctx.answer(true, f); if (!left) ctx.after(next, 350); }
+        else { btn.classList.add('shake'); setTimeout(() => btn.classList.remove('shake'), 400); ctx.answer(false, f); dotsInto($('.dots', box), f.a, f.b, 150); ctx.lock(1800); }
+      });
+    };
+    next();
+    return { bot() { const b = $$('.balloon:not(.gone)', box).find(x => x.dataset.a * x.dataset.b === target); if (b && Math.random() < .8) { b.classList.add('gone'); left--; $('.left', box).textContent = left; ctx.answer(true, { a: +b.dataset.a, b: +b.dataset.b }, true); if (!left) next(); } else ctx.answer(false, null, true); } };
+  },
+  cake(box, ctx) {
+    let f, rows = 0, cols = 0;
+    const paint = () => {
+      $$('.cake b', box).forEach(c => { const on = +c.dataset.r <= rows && +c.dataset.c <= cols; c.classList.toggle('sel', on); c.textContent = on ? '🧁' : ''; });
+      $('.shape', box).textContent = rows ? `${rows} 排，每排 ${cols} 個` : '用手指拉出蛋糕';
+    };
+    const next = () => {
+      f = ctx.ask(newFact(ctx.cfg, f)); rows = cols = 0;
+      box.innerHTML = `<h2>訂單：<span style="font-size:1.8em">${f.a} × ${f.b}</span></h2><div class="row"><span class="shape"></span><button class="pink">出爐！</button></div><div class="cake">${Array.from({ length: 81 }, (_, i) => `<b data-r="${(i / 9 | 0) + 1}" data-c="${i % 9 + 1}"></b>`).join('')}</div><div class="tip hint"></div>`;
+      paint();
+      const grid = $('.cake', box);
+      const move = e => { const c = document.elementFromPoint(e.clientX, e.clientY); if (c && c.parentNode === grid) { rows = +c.dataset.r; cols = +c.dataset.c; paint(); } };
+      let drag = false;
+      grid.onpointerdown = e => { drag = true; move(e); try { grid.releasePointerCapture(e.pointerId); } catch {} };
+      grid.onpointermove = e => { if (drag) move(e); };
+      grid.onpointerup = grid.onpointercancel = grid.onpointerleave = () => drag = false;
+      $('button', box).onclick = () => {
+        if (ctx.locked() || !rows) return;
+        if (rows === f.a && cols === f.b) { ctx.answer(true, f); grid.classList.add('pop'); ctx.after(next, 450); }
+        else { ctx.answer(false, f); grid.classList.add('shake'); setTimeout(() => grid.classList.remove('shake'), 400); $('.tip', box).textContent = `想一想：「${f.a} × ${f.b}」的第一個數是幾排，第二個數是每排幾個。`; ctx.lock(1500); }
+      };
+    };
+    next();
+    return { bot() { ctx.answer(Math.random() < .8, f, true); next(); } };
+  }
+};
+['race', 'tug', 'penguin', 'boss'].forEach(g => Play[g] = Play.quiz);

@@ -1,0 +1,240 @@
+const Student = {
+  join(code = '', pass = '') {
+    const app = $('#app');
+    app.classList.remove('fit'); app.innerHTML = `<h1>🐾 九九賽車場</h1><div class="card col">
+      <div class="row">${['orange', 'calico', 'shiba', 'rabbit', 'panda', 'penguin'].map((k, i) => `<span class="bob" style="animation-delay:${i * .15}s">${chibi(k, COLORS[i], 70)}</span>`).join('')}</div>
+      <h2>小朋友進入遊戲室</h2>
+      <label>房間號碼 <input id="code" inputmode="numeric" maxlength="4" size="6" value="${esc(code)}"></label>
+      <label>房間密碼 <input id="pw" inputmode="numeric" maxlength="4" size="6" value="${esc(pass)}"></label>
+      <button class="pink" id="go">進入遊戲室</button>
+      <div class="row"><button class="white small" id="demo">單機試玩（電腦陪玩）</button><button class="white small" id="teach">老師登入</button></div>
+      ${Net.live ? '' : '<div class="warn">目前是單機測試模式：只有同一台電腦的分頁能互相連線。</div>'}
+    </div>`;
+    $('#go').onclick = async () => {
+      const c = $('#code').value.trim(), p = $('#pw').value.trim();
+      if (!/^\d{4}$/.test(c) || !/^\d{4}$/.test(p)) return toast('請輸入 4 位數的房間號碼和密碼');
+      try {
+        await Net.anon();
+        const rk = `${c}-${p}`;
+        if (!await Net.get(`rooms/${rk}/meta`)) return toast('找不到房間，請檢查號碼和密碼');
+        Student.enter(rk);
+      } catch (e) { toast('連線失敗，請再按一次'); console.error(e); }
+    };
+    $('#teach').onclick = () => Teacher.login();
+    $('#demo').onclick = () => Student.demo();
+    if (code && pass) $('#go').click();
+  },
+
+  async demo() {
+    Net.demo();
+    const rk = 'demo';
+    Net.set(`rooms/${rk}`, { meta: { cfg: { ...DEFAULT_CFG, botTeams: 2 }, state: 'lobby', round: 0 } });
+    Engine.host(rk, () => {});
+    Student.enter(rk, true);
+  },
+
+  enter(rk, demo) {
+    const app = $('#app'), base = `rooms/${rk}`, key = `mp-team-${rk}`;
+    let room, team = demo ? null : store.sget(key), view = '', game = null, ctl = null, timers = [], lockUntil = 0, seatIdx = 0, inv = {}, look = { char: 'orange', color: COLORS[0] };
+    const defaultLook = id => { const i = +id.slice(1) - 1; return { char: LOOK_KINDS[i], color: COLORS[i] }; };
+    const handled = new Set(), looks = {};
+    let who = null, demoItems = true;
+    const lookOf = s => s.bot ? { char: 'tabby', color: '#b28dff' } : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
+    const me = () => room.teams[team];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const stop = () => { timers.forEach(clearTimeout); timers = []; ctl = null; game = null; };
+    if (team) Net.presence(`${base}/teams/${team}/online`);
+    keepAwake();
+
+    const secButtons = () => [10, 20, 30].map(n => `<button class="white small ${(room.meta.cfg.perSec || 20) === n ? 'on' : ''}" data-sec="${n}">${n} 秒</button>`).join('');
+    const setSec = n => { room.meta.cfg.perSec = n; Net.set(`${base}/meta/cfg/perSec`, n); };
+
+    const seats = () => {
+      const g = room.meta.cfg.groups, mine = (g[+team.slice(1) - 1] || []).map(n => ({ n }));
+      const size = Math.max(...g.map(x => x.length), mine.length, 1);
+      while (mine.length < size) mine.push({ bot: true });
+      return mine;
+    };
+
+    function chooseGroup() {
+      app.classList.remove('fit'); app.innerHTML = `<h1>你們是第幾組？</h1><div class="card row">${teamIds(room.meta.cfg).map((id, i) => {
+        const t = (room.teams || {})[id], taken = t && !t.bot && t.online !== false && t.char;
+        return `<button class="white" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? '已有平板加入' : '座號 ' + (room.meta.cfg.groups[i] || []).join('、')}</div></button>`;
+      }).join('')}</div>`;
+      $$('[data-id]').forEach(b => b.onclick = () => {
+        const t = (room.teams || {})[b.dataset.id];
+        if (t && !t.bot && t.online !== false && t.char && !confirm('這一組已經有平板加入了，要改用這台嗎？')) return;
+        team = b.dataset.id; store.sset(key, team); look = t && t.char && !t.bot ? { char: t.char, color: t.color } : defaultLook(team);
+        Net.update(`${base}/teams/${team}`, { bot: false, ready: false, char: look.char, color: look.color });
+        Net.presence(`${base}/teams/${team}/online`); view = ''; render();
+      });
+    }
+    function setup() {
+      const list = seats(), nums = list.filter(s => !s.bot), bots = list.length - nums.length, t = me();
+      // 每位同學各自的角色與顏色
+      nums.forEach((s, i) => { if (!looks['s' + s.n]) looks['s' + s.n] = (t.looks || {})['s' + s.n] || { char: Object.keys(CHARS)[(i + +team.slice(1) * 2) % 10], color: COLORS[(i + +team.slice(1) - 1) % 6], auto: true }; });
+      if (!nums.some(s => s.n === who)) who = nums[0] && nums[0].n;
+      const mine = looks['s' + who] || defaultLook(team), left = nums.filter(s => looks['s' + s.n].auto).length;
+      app.classList.remove('fit'); app.innerHTML = `<h2>${teamName(team)}：每個人選自己的夥伴</h2><div class="card col">
+        <div class="row">${nums.map(s => { const l = looks['s' + s.n]; return `<button class="pick ${s.n === who ? 'on' : ''}" data-s="${s.n}">${chibi(l.char, l.color, 52)}<div style="font-size:16px">${s.n} 號${l.auto ? '' : ' ✅'}</div></button>`; }).join('')}</div>
+        <h2>👉 換 ${who} 號選</h2>
+        <div class="row">${Object.entries(CHARS).map(([k, c]) => `<button class="pick ${k === mine.char ? 'on' : ''}" data-c="${k}">${chibi(k, mine.color, 44)}<div style="font-size:13px">${c.name}</div></button>`).join('')}</div>
+        <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}<button class="mint" id="next">我選好了</button></div>
+        <div>本組座號：${nums.map(s => s.n + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
+        ${t && t.wrongSeat ? '<div class="warn">已通知老師修改座號，請稍等。</div>' : ''}
+        ${demo ? `<div class="row">道具：<button class="white small ${demoItems ? 'on' : ''}" id="it">${demoItems ? '開啟' : '關閉'}</button></div><div class="row">每人駕駛：${secButtons()}</div>` : ''}
+        <div class="row"><button class="pink" id="ok">座號正確，全組準備好了！</button><button class="white small" id="bad">座號不對，請老師修改</button></div></div>`;
+      $$('[data-s]').forEach(b => b.onclick = () => { who = +b.dataset.s; setup(); });
+      $$('[data-c]').forEach(b => b.onclick = () => { looks['s' + who] = { char: b.dataset.c, color: mine.color }; setup(); });
+      $$('[data-col]').forEach(b => b.onclick = () => { looks['s' + who] = { char: mine.char, color: b.dataset.col }; setup(); });
+      $('#next').onclick = () => {
+        looks['s' + who] = { char: mine.char, color: mine.color };
+        const todo = nums.find(s => looks['s' + s.n].auto); if (todo) who = todo.n; else toast('全組都選好了！');
+        setup();
+      };
+      $$('[data-sec]').forEach(b => b.onclick = () => { setSec(+b.dataset.sec); setup(); });
+      if (demo) $('#it').onclick = () => { demoItems = !demoItems; setup(); };
+      $('#ok').onclick = () => {
+        if (left && !demo && !confirm(`還有 ${left} 位沒選角色，要用現在的樣子嗎？`)) return;
+        const all = {}; nums.forEach(s => { const l = looks['s' + s.n]; all['s' + s.n] = { char: l.char, color: l.color }; });
+        const first = all['s' + nums[0].n];
+        Net.update(`${base}/teams/${team}`, { char: first.char, color: first.color, looks: all, bot: false, ready: true, wrongSeat: false });
+        if (demo) Engine.start(rk, { ...room, teams: { ...room.teams, [team]: { ready: true } } }, 'race', demoItems ? 'item' : 'normal');
+      };
+      $('#bad').onclick = () => { Net.update(`${base}/teams/${team}`, { wrongSeat: true, ready: false }); toast('已通知老師'); };
+    }
+    function waiting() {
+      const t = me(), crew = seats().filter(s => !s.bot);
+      app.classList.remove('fit'); app.innerHTML = `<h1>準備好了！</h1><div class="card col"><div class="row">${crew.map(s => `<div class="bob">${chibi(lookOf(s).char, lookOf(s).color, 90)}<div style="text-align:center">${s.n} 號</div></div>`).join('')}</div>
+        <h2>看大螢幕，等老師開始遊戲</h2><button class="white small" id="change">重新選角色</button></div>`;
+      $('#change').onclick = () => Net.update(`${base}/teams/${team}`, { ready: false });
+    }
+
+    function startGame() {
+      stop(); const m = room.meta; game = `${m.round}`; lockUntil = 0;
+      // 平板重新整理時，接著原本輪到的座號
+      const racing = m.game === 'race', per = m.cfg.perSec || 20, dur = durOf(m);
+      let botTimer;
+      const slot = () => Math.max(0, Math.floor((Net.now() - m.startAt) / 1000 / per));
+      const saved = store.sget(`mp-seat-${rk}`); seatIdx = racing ? slot() : saved && saved.round === m.round ? saved.i : 0;
+      app.classList.toggle('fit', true);
+      app.innerHTML = `<div class="hud"><div class="timer">60</div><div style="font-size:20px">${GAMES[m.game].icon} ${GAMES[m.game].name}</div><div class="turn"></div></div>
+        <div class="relay" id="relay"></div><div class="arena" id="arena"></div><div class="row" id="items"></div><div class="card" id="box"></div><div class="over" id="count"></div>`;
+      const list = seats();
+      const myRun = () => ({ ...run(me(), room), round: m.round });
+      const save = r => { me().run = r; Net.set(`${base}/teams/${team}/run`, r); };
+      inv = {};
+      const showTurn = () => {
+        store.sset(`mp-seat-${rk}`, { round: m.round, i: seatIdx });
+        const s = list[seatIdx % list.length];
+        const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${s.n} 號`;
+        el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}${racing ? ' 駕駛' : ' 作答'}</div>`;
+        save({ ...myRun(), driver: { ...l, n: s.n || 0 } });
+        el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        clearTimeout(botTimer);
+        if (s.bot) { botTimer = setTimeout(() => { if (ctl && list[seatIdx % list.length].bot) ctl.bot(); }, racing ? LEVELS[m.cfg.level].botMs * .4 : Math.min(LEVELS[m.cfg.level].botMs, 2200)); timers.push(botTimer); }
+      };
+      const ctx = {
+        cfg: m.cfg,
+        ask: f => { save({ ...myRun(), q: f.text || `${f.a} × ${f.b}` }); return f; },
+        pause: racing ? 1500 : 2000, gapMs: racing ? 200 : 450,
+        broken: () => isBroken(run(me(), room)),
+        locked: () => isBroken(run(me(), room)) || Net.now() < lockUntil || Net.now() < m.startAt || Net.now() > m.startAt + dur || room.meta.state !== 'play' || !!list[seatIdx % list.length].bot,
+        lock: ms => lockUntil = Net.now() + ms,
+        after: (fn, ms) => { lockUntil = Net.now() + ms; later(() => { fn(); }, ms); },
+        answer(ok, f, byBot) {
+          if (room.meta.state !== 'play') return;
+          const r = myRun(), s = list[seatIdx % list.length];
+          r.total++; r.ok = ok;
+          if (ok) {
+            r.correct++; r.score++; r.streak++; r.miss = 0; beep('ok');
+            if (r.tangled) { r.tangled = false; toast('毛線纏住了，這次車子沒動'); }
+            else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; toast('連對 3 題，加速衝刺！'); } }
+            if (hasItems(m.game) && m.mode === 'item' && !inv.item) { const tier = itemTier(room, team); if (r.streak % tier.every === 0) giveItem(tier); }
+            if (!racing) seatIdx++;
+          } else {
+            if (racing) slowDown(r); else r.streak = 0;
+            if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no'); else if (!racing) seatIdx++;
+          }
+          save(r);
+          if (!ok && !byBot && f) Net.push(`${base}/teams/${team}/wrong`, { a: f.a, b: f.b, s: s.n });
+          // 電腦貓答完換下一位
+          if (ok || byBot) showTurn();
+        }
+      };
+      function giveItem(tier) { inv.item = pick(tier.pool); beep('item'); drawItem(); }
+      function drawItem() {
+        $('#items').innerHTML = inv.item ? `<button class="mint pop">使用 ${(m.game === 'penguin' ? ICE_ITEMS : ITEMS)[inv.item]}</button>` : (m.mode === 'item' && hasItems(m.game) ? '<span class="hint">連續答對可以抽道具，落後的組抽到的更厲害！</span>' : '');
+        const b = $('#items button'); if (!b) return;
+        b.onclick = () => {
+          if (room.meta.state !== 'play' || Net.now() < m.startAt) return;
+          const r = myRun(), out = useItemOn(room, team, inv.item, r);
+          if (!out) return toast('現在沒有目標，先留著');
+          out.forEach(e => Net.push(`${base}/events`, e));
+          inv.item = null; beep('item'); save(r); drawItem();
+        };
+      }
+      drawItem();
+      ctl = (Play[m.game])($('#box'), ctx);
+      scoreArena($('#arena'), room, team);
+      let began = false;
+      const tick = () => {
+        if (game === null || !$('#count')) return;
+        const now = Net.now(), c = $('#count');
+        if (now < m.startAt) { c.style.display = 'flex'; c.innerHTML = `<h1>${GAMES[m.game].icon} ${GAMES[m.game].name}</h1><h2>${GAMES[m.game].desc}</h2><div class="count">${Math.ceil((m.startAt - now) / 1000)}</div><h2>${list[seatIdx % list.length].n ? list[seatIdx % list.length].n + ' 號' : '電腦貓'} 先來！</h2>`; }
+        else { c.style.display = 'none'; if (!began) { began = true; showTurn(); beep('win'); } }
+        $('.timer').textContent = Math.max(0, Math.min(dur / 1000, Math.ceil((m.startAt + dur - now) / 1000)));
+        if (racing && began && now < m.startAt + dur) {
+          // 時間到就換下一位駕駛
+          if (slot() !== seatIdx) { seatIdx = slot(); lockUntil = 0; me().run = { ...myRun(), miss: 0, broken: 0 }; showTurn(); const s2 = list[seatIdx % list.length]; toast(`${s2.bot ? '電腦貓' : s2.n + ' 號'} 駕駛！`); beep('item'); }
+          const left = Math.ceil(per - ((now - m.startAt) / 1000) % per), nx = list[(seatIdx + 1) % list.length];
+          $('#relay').textContent = left <= 3 && now + left * 1000 < m.startAt + dur ? `再 ${left} 秒換 ${nx.bot ? '電腦貓' : nx.n + ' 號'}！` : '';
+        }
+        later(tick, 200);
+      };
+      tick();
+    }
+    function onEvents() {
+      Object.entries(room.events || {}).forEach(([k, e]) => {
+        if (e.to !== team || handled.has(k)) return;
+        handled.add(k);
+        delete room.events[k]; Net.set(`${base}/events/${k}`, null);
+        const r = { ...run(me(), room), round: room.meta.round };
+        if (!hitBy(r, e.type, room.meta.game === 'penguin')) toast(room.meta.game === 'penguin' ? '冰屋護盾擋住了！' : '貓掌護盾擋住了！');
+        else toast(`${teamName(e.from)}的${(room.meta.game === 'penguin' ? ICE_ITEMS : ITEMS)[e.type]}！`);
+        me().run = r; Net.set(`${base}/teams/${team}/run`, r);
+      });
+    }
+    function result() {
+      const t = me(), r = run(t, room), m = room.meta, boss = m.game === 'boss';
+      const win = bossDmg(room) >= bossMax(room), order = ranking(room), place = order.findIndex(x => x.id === team) + 1;
+      let title = boss ? (win ? '🎉 全班打敗魔王了！' : '魔王還剩一點點，再挑戰一次！') : place === 1 ? '🏆 第一名！' : `第 ${place} 名，很棒！`;
+      if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : (d > 0) === (sideOf(team) === 'L') ? '🏆 拔河贏了！' : '差一點，下次加油！'; }
+      app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1><div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
+        ${demo ? `<div class="row">賽車每人駕駛：${secButtons()}</div><h2>換一個遊戲</h2><div class="row">${Object.entries(GAMES).map(([k, g]) => `<button class="white" data-g="${k}">${g.icon} ${g.name}</button>`).join('')}<button class="mint" data-item>道具：${demoItems ? '開啟' : '關閉'}</button></div><button class="white small" onclick="location.reload()">回首頁</button>` : '<h2>看大螢幕，等下一場</h2>'}</div>`;
+      $$('[data-sec]').forEach(b => b.onclick = () => { setSec(+b.dataset.sec); result(); });
+      const again = g => Engine.start(rk, room, g, demoItems ? 'item' : 'normal');
+      $$('[data-g]').forEach(b => b.onclick = () => again(b.dataset.g));
+      const it = $('[data-item]'); if (it) it.onclick = () => { demoItems = !demoItems; result(); };
+      beep('win');
+    }
+
+    function render() {
+      if (!room || !room.meta) { app.classList.remove('fit'), app.innerHTML = '<h1>房間已關閉</h1><div class="card col"><button onclick="location.href=location.pathname">回首頁</button></div>'; return; }
+      room.teams = room.teams || {};
+      const m = room.meta;
+      if (!team) { if (demo) { team = 't1'; look = defaultLook(team); room.teams.t1 = { bot: false, ...look }; Net.update(`${base}/teams/t1`, room.teams.t1); } else { view = 'group'; return chooseGroup(); } }
+      const t = room.teams[team];
+      if (!t || t.bot) { if (m.state === 'play') return; team = null; store.sset(key, null); view = ''; return chooseGroup(); }
+      if (!t.ready) { stop(); const sig = 'setup' + !!t.wrongSeat + JSON.stringify(m.cfg.groups); if (view !== sig) { view = sig; look = { char: t.char || look.char, color: t.color || look.color }; setup(); } return; }
+      if (m.state === 'play') {
+        if (view !== 'play' + m.round) { view = 'play' + m.round; startGame(); }
+        else { onEvents(); scoreArena($('#arena'), room, team); }
+        return;
+      }
+      if (m.state === 'result') { if (view !== 'result' + m.round) { view = 'result' + m.round; stop(); result(); } return; }
+      if (view !== 'wait') { view = 'wait'; stop(); waiting(); }
+    }
+    Net.sub(base, r => { room = r; render(); });
+  }
+};

@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "meta": { ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)" },
+        "teams": { ".write": "auth != null && root.child('rooms').child($room).child('meta').exists()" },
+        "events": { ".write": "auth != null && root.child('rooms').child($room).child('meta').exists()" },
+        ".write": "auth != null && data.child('meta').child('owner').val() === auth.uid"
+      }
+    },
+    "teachers": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+    }
+  }
+}
