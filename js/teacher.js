@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=19`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=20`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -139,6 +139,7 @@ const Teacher = {
     function play() {
       const m = room.meta;
       app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button></div><div id="pauseMsg"></div><div class="row" id="nextUp"></div><div id="panels"></div><div class="arena" id="arena"></div>`;
+      if (m.game === 'cake') $('#panels').before($('#arena'));   // 蛋糕塔放上面，全班看得到
       $('#end').onclick = () => Net.set(`${base}/meta/state`, 'result');
       $('#hold').onclick = () => pauseOf(room.meta) ? resumeGame(base, room.meta) : pauseGame(base, room.meta);
     }
@@ -147,8 +148,9 @@ const Teacher = {
       let title = '🏆 成績發表';
       if (boss) title = bossDmg(room) >= bossMax(room) ? '🎉 全班打敗魔王了！' : `魔王剩下 ${bossMax(room) - bossDmg(room)} 滴血，再挑戰一次！`;
       if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : d > 0 ? '🏆 單數組獲勝！' : '🏆 雙數組獲勝！'; }
-      app.innerHTML = `<h1>${title}</h1><div class="card col">${ranking(room).map((x, i) => `<div class="rank">${boss || m.game === 'tug' ? '⭐' : ['🥇', '🥈', '🥉'][i] || '🎖️'} ${chibi(x.t.char, x.t.color, 56)} ${teamName(x.id)}${x.t.bot ? '（電腦）' : ''}　答對 ${x.r.correct} 題</div>`).join('')}</div>
+      app.innerHTML = `<h1>${title}</h1>${m.game === 'cake' ? '<div class="arena cakes big" id="cakes"></div>' : ''}<div class="card col" ${m.game === 'cake' ? 'hidden' : ''}>${ranking(room).map((x, i) => `<div class="rank">${boss || m.game === 'tug' ? '⭐' : ['🥇', '🥈', '🥉'][i] || '🎖️'} ${chibi(x.t.char, x.t.color, 56)} ${teamName(x.id)}${x.t.bot ? '（電腦）' : ''}　答對 ${x.r.correct} 題</div>`).join('')}</div>
       <div class="row"><button class="pink" id="again">再玩一次</button><button id="lobby">換遊戲</button><button class="mint" id="review">錯題複習</button></div>`;
+      if (m.game === 'cake') cakeTowers($('#cakes'), room, null);
       $('#again').onclick = () => Engine.start(rk, room, m.game, m.mode);
       $('#lobby').onclick = toLobby;
       $('#review').onclick = () => { view = 'review'; review(); };

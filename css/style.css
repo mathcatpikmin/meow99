@@ -185,3 +185,20 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .nc{display:flex;align-items:center;gap:6px;background:#fff;border:5px solid var(--ink);border-radius:22px;padding:4px 10px;font-size:clamp(18px,1.8vw,30px);line-height:1.1}
 .nc b{font-size:clamp(40px,4.6vw,96px);color:#e0326b;white-space:nowrap}
 .nc .chibi{width:clamp(48px,4.6vw,100px);height:auto}
+/* 蛋糕塔 */
+.towers{display:flex;justify-content:center;align-items:stretch;gap:clamp(6px,2vw,28px);height:clamp(190px,28vh,320px);padding:6px 6px 2px;background:linear-gradient(#fff7ef,#ffe9d6)}
+.cakes.big .towers{height:48vh}
+.tower{flex:1;max-width:130px;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2;font-size:clamp(13px,1.8vw,22px);border-radius:12px}
+.tower.me{background:#fff0c2}
+.stack{flex:1;width:100%;position:relative;margin-top:52px;min-height:0}
+.stack .top{position:absolute;left:50%;transform:translateX(-50%);line-height:0;transition:bottom .25s}
+.layer{position:absolute;left:8%;width:84%;border:2px solid var(--ink);border-radius:8px;box-sizing:border-box;animation:drop .35s ease-in}
+.layer:after{content:"";position:absolute;left:0;right:0;top:0;height:35%;background:#fff;opacity:.6;border-radius:6px}
+.layer.c0{background:#ffb3c6}.layer.c1{background:#ffd966}.layer.c2{background:#a9e3c9}.layer.c3{background:#c9b6ff}
+@keyframes drop{from{transform:translateY(-70px);opacity:0}}
+.base{width:100%;height:8px;background:#c68b4a;border-radius:4px}
+.num{font-size:1.2em;color:#e0326b;white-space:nowrap}
+@media (orientation:landscape){#app.fit>.arena.cakes{align-self:stretch;display:flex;flex-direction:column}#app.fit .cakes .towers{flex:1;height:auto;min-height:0}}
+#app:not(.fit) .cakes .towers{height:46vh;min-height:260px}
+#app:not(.fit) .tower{max-width:170px}
+.card[hidden]{display:none}

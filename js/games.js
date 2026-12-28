@@ -34,10 +34,30 @@ function teamPanels(el, room) {
       if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
       if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
     }
-    const head = `<b class="rk">${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號` : ''}</span>`;
+    const head = `<b class="rk">${room.meta.game === 'cake' ? `🍰 ${r.score} 層` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號` : ''}</span>`;
     const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
     if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;
+  });
+}
+// 蛋糕疊疊樂：答對一題疊一層，越多越高（只新增新的那幾層，才會有掉下來的動畫）
+function cakeTowers(el, room, me) {
+  const list = teamList(room), ids = 'cake' + list.map(([id]) => id).join();
+  let wrap = $('.towers', el);
+  if (!wrap || wrap.dataset.ids !== ids) {
+    el.innerHTML = `<div class="towers" data-ids="${ids}">${list.map(([id, t]) => `<div class="tower ${id === me ? 'me' : ''}" data-id="${id}"><div class="stack"><span class="top">${chibi(t.char, t.color, 46)}</span></div><div class="base"></div><div class="name">${teamName(id)}${t.bot ? '（電腦）' : ''}</div><div class="num"></div></div>`).join('')}</div>`;
+    wrap = $('.towers', el);
+  }
+  // 層高依目前最高分調整，蛋糕塔不會超出畫面
+  const step = Math.min(9, 100 / Math.max(1, ...list.map(([, t]) => run(t, room).score)));
+  list.forEach(([id, t]) => {
+    const col = $(`[data-id="${id}"]`, wrap), stack = $('.stack', col), n = run(t, room).score;
+    let layers = $$('.layer', stack);
+    while (layers.length > n) layers.pop().remove();
+    while (layers.length < n) { const d = document.createElement('i'); d.className = `layer c${layers.length % 4}`; stack.appendChild(d); layers.push(d); }
+    layers.forEach((d, i) => { d.style.bottom = i * step + '%'; d.style.height = step + '%'; });
+    $('.top', stack).style.bottom = n * step + '%';
+    $('.num', col).textContent = `🍰 ${n} 層`;
   });
 }
 function scoreArena(el, room, me) {
@@ -86,9 +106,10 @@ function scoreArena(el, room, me) {
     }
     return;
   }
-  // 氣球、蛋糕：分數排行
+  if (g === 'cake') { el.className = 'arena cakes'; return cakeTowers(el, room, me); }
+  // 氣球：分數排行
   el.className = 'arena';
-  el.innerHTML = `<div class="row" style="padding:4px">${teamList(room).map(([id, t]) => `<div style="text-align:center;${id === me ? 'background:#fff0c2;border-radius:14px' : ''};padding:0 8px">${chibi(t.char, t.color, 40)}<div>${teamName(id)}　${g === 'cake' ? '🍰' : '🎈'} ${run(t, room).score}</div></div>`).join('')}</div>`;
+  el.innerHTML = `<div class="row" style="padding:4px">${teamList(room).map(([id, t]) => `<div style="text-align:center;${id === me ? 'background:#fff0c2;border-radius:14px' : ''};padding:0 8px">${chibi(t.char, t.color, 40)}<div>${teamName(id)}　🎈 ${run(t, room).score}</div></div>`).join('')}</div>`;
 }
 
 const Play = {

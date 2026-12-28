@@ -248,8 +248,10 @@ const Student = {
       const win = bossDmg(room) >= bossMax(room), order = ranking(room), place = order.findIndex(x => x.id === team) + 1;
       let title = boss ? (win ? '🎉 全班打敗魔王了！' : '魔王還剩一點點，再挑戰一次！') : place === 1 ? '🏆 第一名！' : `第 ${place} 名，很棒！`;
       if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : (d > 0) === (sideOf(team) === 'L') ? '🏆 拔河贏了！' : '差一點，下次加油！'; }
-      app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1><div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
+      if (m.game === 'cake') title = '🍰 蛋糕塔完成！';
+      app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1>${m.game === 'cake' ? '<div class="arena cakes big" id="cakes"></div>' : ''}<div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
         ${demo ? `<div class="row">每人時間：${secButtons()}</div><h2>換一個遊戲</h2><div class="row">${Object.entries(GAMES).map(([k, g]) => `<button class="white" data-g="${k}">${g.icon} ${g.name}</button>`).join('')}<button class="mint" data-item>道具：${demoItems ? '開啟' : '關閉'}</button></div><button class="white small" onclick="location.reload()">回首頁</button>` : '<h2>看大螢幕，等下一場</h2>'}</div>`;
+      if (m.game === 'cake') cakeTowers($('#cakes'), room, team);
       $$('[data-sec]').forEach(b => b.onclick = () => { setSec(+b.dataset.sec); result(); });
       const again = g => Engine.start(rk, room, g, demoItems ? 'item' : 'normal');
       $$('[data-g]').forEach(b => b.onclick = () => again(b.dataset.g));
