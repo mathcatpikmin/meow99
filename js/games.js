@@ -151,26 +151,30 @@ const Play = {
     next();
     return { bot() { const b = $$('.balloon:not(.gone)', box).find(x => x.dataset.a * x.dataset.b === target); if (b && Math.random() < .8) { b.classList.add('gone'); left--; $('.left', box).textContent = left; ctx.answer(true, { a: +b.dataset.a, b: +b.dataset.b }, true); if (!left) next(); } else ctx.answer(false, null, true); } };
   },
-  cake(box, ctx) {
-    let f, rows = 0, cols = 0;
+  cake(box, ctx) {   // 在任何位置框出長方形；a×b、b×a 兩種方向都對
+    let f, start = null, end = null;
+    const area = () => start && { r0: Math.min(start.r, end.r), r1: Math.max(start.r, end.r), c0: Math.min(start.c, end.c), c1: Math.max(start.c, end.c) };
     const paint = () => {
-      $$('.cake b', box).forEach(c => { const on = +c.dataset.r <= rows && +c.dataset.c <= cols; c.classList.toggle('sel', on); c.textContent = on ? '🧁' : ''; });
-      $('.shape', box).textContent = rows ? `${rows} 排，每排 ${cols} 個` : '用手指拉出蛋糕';
+      const s = area();
+      $$('.cake b', box).forEach(c => { const on = !!s && +c.dataset.r >= s.r0 && +c.dataset.r <= s.r1 && +c.dataset.c >= s.c0 && +c.dataset.c <= s.c1; c.classList.toggle('sel', on); c.textContent = on ? '🧁' : ''; });
+      $('.shape', box).textContent = s ? `橫 ${s.c1 - s.c0 + 1} 個、直 ${s.r1 - s.r0 + 1} 個` : '任選位置，用手指框出蛋糕';
     };
     const next = () => {
-      f = ctx.ask(newFact(ctx.cfg, f)); rows = cols = 0;
+      f = ctx.ask(newFact(ctx.cfg)); start = end = null;
       box.innerHTML = `<h2>訂單：<span style="font-size:1.8em">${f.a} × ${f.b}</span></h2><div class="row"><span class="shape"></span><button class="pink">出爐！</button></div><div class="cake">${Array.from({ length: 81 }, (_, i) => `<b data-r="${(i / 9 | 0) + 1}" data-c="${i % 9 + 1}"></b>`).join('')}</div><div class="tip hint"></div>`;
       paint();
       const grid = $('.cake', box);
-      const move = e => { const c = document.elementFromPoint(e.clientX, e.clientY); if (c && c.parentNode === grid) { rows = +c.dataset.r; cols = +c.dataset.c; paint(); } };
+      const cellAt = e => { const c = document.elementFromPoint(e.clientX, e.clientY); return c && c.parentNode === grid ? { r: +c.dataset.r, c: +c.dataset.c } : null; };
       let drag = false;
-      grid.onpointerdown = e => { drag = true; move(e); try { grid.releasePointerCapture(e.pointerId); } catch {} };
-      grid.onpointermove = e => { if (drag) move(e); };
+      grid.onpointerdown = e => { const p = cellAt(e); if (!p) return; drag = true; start = end = p; paint(); try { grid.releasePointerCapture(e.pointerId); } catch {} };
+      grid.onpointermove = e => { const p = drag && cellAt(e); if (p) { end = p; paint(); } };
       grid.onpointerup = grid.onpointercancel = grid.onpointerleave = () => drag = false;
       $('button', box).onclick = () => {
-        if (ctx.locked() || !rows) return;
-        if (rows === f.a && cols === f.b) { ctx.answer(true, f); grid.classList.add('pop'); ctx.after(next, 450); }
-        else { ctx.answer(false, f); grid.classList.add('shake'); setTimeout(() => grid.classList.remove('shake'), 400); $('.tip', box).textContent = `想一想：「${f.a} × ${f.b}」的第一個數是幾排，第二個數是每排幾個。`; ctx.lock(1500); }
+        const s = area();
+        if (ctx.locked() || !s) return;
+        const w = s.c1 - s.c0 + 1, h = s.r1 - s.r0 + 1;
+        if ((w === f.a && h === f.b) || (w === f.b && h === f.a)) { ctx.answer(true, f); grid.classList.add('pop'); ctx.after(next, 450); }
+        else { ctx.answer(false, f); grid.classList.add('shake'); setTimeout(() => grid.classList.remove('shake'), 400); $('.tip', box).textContent = `看看橫排和直排各有幾個，要和訂單「${f.a} × ${f.b}」的兩個數一樣喔！`; ctx.lock(1500); }
       };
     };
     next();

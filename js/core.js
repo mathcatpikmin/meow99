@@ -29,7 +29,7 @@ const GAMES = {
   tug:     { name: '動物拔河',   icon: '🪢', desc: '單數組 對抗 雙數組' },
   penguin: { name: '動物跳浮冰', icon: '🐧', desc: '跳對浮冰，游向魚魚島' },
   balloon: { name: '氣球獵人',   icon: '🎈', desc: '找出答案相同的氣球' },
-  cake:    { name: '蛋糕排排站', icon: '🍰', desc: '照訂單排出幾排幾個' },
+  cake:    { name: '蛋糕排排站', icon: '🍰', desc: '照訂單框出長方形蛋糕' },
   boss:    { name: '合力打魔王', icon: '🐲', desc: '全班一起打敗魔王' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
