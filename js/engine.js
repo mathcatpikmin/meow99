@@ -27,6 +27,10 @@ const Engine = {
       if (!room || !room.meta || room.meta.state !== 'play') return;
       const m = room.meta, now = Net.now();
       if (m.paused || now < m.startAt) { botNext = {}; return; }
+      if (m.game === 'tug' && Math.abs(tugDiff(room)) >= tugGoal(m)) {   // 拉滿 10 格：直接分出勝負
+        if (ended !== m.round) { ended = m.round; setTimeout(() => Net.set(`${Engine.base(rk)}/meta/state`, 'result'), 1200); }
+        return;
+      }
       if (now >= turnEnd(m)) {   // 這一棒時間到：最後一棒就結算，否則全班暫停等老師
         if ((m.turn || 0) + 1 >= sizeOf(m.cfg)) { if (ended !== m.round) { ended = m.round; setTimeout(() => Net.set(`${Engine.base(rk)}/meta/state`, 'result'), 700); } }
         else Net.set(`${Engine.base(rk)}/meta/paused`, { why: 'turn', left: 0 });
@@ -45,7 +49,7 @@ const Engine = {
           t.run = nr; Object.assign(r, nr); Net.set(`${Engine.base(rk)}/teams/${id}/run`, nr);
         });
         if (!botNext[id]) botNext[id] = now + lv.botMs * (.6 + Math.random() * .8);
-        if (now < botNext[id] || isBroken(r)) return;
+        if (now < botNext[id] || isBroken(r) || isFrozen(r)) return;
         botNext[id] = now + lv.botMs * (.7 + Math.random() * .6) * (m.game === 'cake' ? 1.4 : m.game === 'race' ? .4 : 1);
         const ok = Math.random() < lv.acc, nr = { ...r, round: m.round, driver: { char: t.char, color: t.color } };
         nr.total++;
@@ -58,7 +62,7 @@ const Engine = {
             const tier = itemTier(room, id);
             if (nr.streak % tier.every === 0) (useItemOn(room, id, pick(tier.pool), nr) || []).forEach(e => Net.push(`${Engine.base(rk)}/events`, e));
           }
-        } else if (m.game === 'race') slowDown(nr); else if (m.game === 'tug') tugAnswer(nr, false); else nr.streak = 0;
+        } else if (m.game === 'race') slowDown(nr); else if (m.game === 'tug') tugAnswer(nr, false); else if (m.game === 'penguin') iceMiss(nr); else nr.streak = 0;
         t.run = nr; Net.set(`${Engine.base(rk)}/teams/${id}/run`, nr);
       });
     }, 200);

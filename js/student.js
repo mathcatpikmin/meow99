@@ -150,7 +150,8 @@ const Student = {
         ask: f => { save({ ...myRun(), q: f.text || `${f.a} × ${f.b}` }); return f; },
         pause: racing ? 1500 : 2000, gapMs: racing ? 200 : 450,
         broken: () => isBroken(run(me(), room)),
-        locked: () => isBroken(run(me(), room)) || Net.now() < lockUntil || !isRunning(meta()) || !!list[seatIdx % list.length].bot,
+        frozen: () => isFrozen(run(me(), room)),
+        locked: () => isBroken(run(me(), room)) || isFrozen(run(me(), room)) || Net.now() < lockUntil || !isRunning(meta()) || !!list[seatIdx % list.length].bot,
         lock: ms => lockUntil = Net.now() + ms,
         after: (fn, ms) => { lockUntil = Net.now() + ms; turnTimers.push(setTimeout(fn, ms)); },
         answer(ok, f, byBot) {
@@ -169,7 +170,7 @@ const Student = {
             else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; if (m.game !== 'boss') toast('連對 3 題，加速衝刺！'); } }
             if (hasItems(m.game) && m.mode === 'item' && !inv.item) { const tier = itemTier(room, team); if (r.streak % tier.every === 0) giveItem(tier); }
           } else {
-            if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else { if (m.game === 'boss' && r.streak >= 3 && !byBot) toast('💨 combo 中斷了，看清楚再按！'); r.streak = 0; }
+            if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else if (m.game === 'penguin') iceMiss(r); else { if (m.game === 'boss' && r.streak >= 3 && !byBot) toast('💨 combo 中斷了，看清楚再按！'); r.streak = 0; }
             if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no');
           }
           save(r);
@@ -200,7 +201,7 @@ const Student = {
         const r = meta(), now = Net.now(), turn = r.turn || 0, p = pauseOf(r);
         if (turn !== seatIdx) {   // 換下一位：清掉上一位的題目與狀態
           turnTimers.forEach(clearTimeout); turnTimers = []; seatIdx = turn; lockUntil = 0; began = false;
-          me().run = { ...myRun(), miss: 0, broken: 0, streak: m.game === 'boss' ? myRun().streak : 0 }; $('#box').classList.remove('broken');
+          me().run = { ...myRun(), miss: 0, broken: 0, frozen: 0, streak: m.game === 'boss' ? myRun().streak : 0 }; $('#box').classList.remove('broken');
           ctl = Play[m.game]($('#box'), ctx); showTurn();
         }
         if (p) {

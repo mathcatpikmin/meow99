@@ -35,7 +35,7 @@ function teamPanels(el, room) {
       if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
     }
     const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${no(d.n)} 號` : ''}</span>`;
-    const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
+    const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : room.meta.game === 'penguin' && isFrozen(r) ? '🧊 結冰' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
     if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;
   });
@@ -123,7 +123,7 @@ function scoreArena(el, room, me) {
     if (el.dataset.ids !== ids) {
       el.dataset.ids = ids;
       const side = s => teamList(room).filter(([id]) => sideOf(id) === s).map(([id, t]) => `<div style="text-align:center"><span class="puller" data-team="${id}">${chibi(t.char, t.color, 70)}</span><div style="font-size:13px">${id === me ? '★' : ''}${teamName(id)}</div></div>`).join('');
-      el.innerHTML = `<div class="tug"><div class="mid"></div><div class="rope"><span class="flag">🚩</span></div><div class="side" style="left:12%">${side('L')}</div><div class="side" style="right:12%">${side('R')}</div></div>`;
+      el.innerHTML = `<div class="tscale"><div class="dots">${Array.from({ length: TUG_CELLS * 2 + 1 }, () => '<i></i>').join('')}</div><div class="need"><span class="nl"></span><span class="nr"></span></div></div><div class="tug"><div class="mid"></div><div class="rope"><span class="flag">🚩</span></div><div class="side" style="left:12%">${side('L')}</div><div class="side" style="right:12%">${side('R')}</div></div>`;
     }
     // 角色大小＝現在的力氣
     const per = Math.max(1, Math.ceil(teamList(room).length / 2)), base = Math.max(30, Math.min(70, el.clientWidth / (per * 4.6)));
@@ -132,7 +132,13 @@ function scoreArena(el, room, me) {
       const w = Math.round(base * tugSize(run(t, room))), svg = x.firstElementChild;
       svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25);
     });
-    const shift = Math.max(-1, Math.min(1, tugDiff(room) / TUG_GOAL)) * -el.clientWidth * .11;
+    const c = tugCells(room), at = TUG_CELLS - c;   // 最左邊＝單數組勝利，最右邊＝雙數組勝利
+    $$('.dots i', el).forEach((d, i) => {
+      d.className = (i < TUG_CELLS ? 'l' : i > TUG_CELLS ? 'r' : 'o') + (i === 0 || i === TUG_CELLS * 2 ? ' end' : '') + ((i >= at && i < TUG_CELLS) || (i <= at && i > TUG_CELLS) ? ' on' : '') + (i === at ? ' here' : '');
+    });
+    $('.nl', el).innerHTML = `⬅ 單數組再 <b>${TUG_CELLS - c}</b> 格勝利`;
+    $('.nr', el).innerHTML = `雙數組再 <b>${TUG_CELLS + c}</b> 格勝利 ➡`;
+    const shift = c / TUG_CELLS * -el.clientWidth * .11;
     $$('.rope,.side', el).forEach(x => x.style.transform = `translateX(${shift}px)`);
     return;
   }
@@ -158,7 +164,9 @@ const Play = {
       c.jump = { i, ok, t0: performance.now(), look: { char: d.char, color: d.color } };
       if (!ok) c.broken.push(i);
       ctx.answer(ok, f, byBot);
-      if (ok) ctx.after(next, 620); else ctx.after(() => {}, 1400);
+      if (ok) ctx.after(next, 620);
+      else if (ctx.frozen()) ctx.after(() => { c.broken = []; c.jump = null; }, ICE_SWIM + ICE_HOLD);   // 解凍後三塊浮冰復原，仍要自己想
+      else ctx.after(() => {}, ICE_SWIM);
     };
     next();
     return { bot() { const c = IceChoice; if (!c) return; const right = c.vals.indexOf(f.a * f.b); jump(Math.random() < .8 ? right : [0, 1, 2].find(i => i !== right && !c.broken.includes(i)) ?? right, true); } };

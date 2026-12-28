@@ -223,6 +223,14 @@ function iceView(canvas, getRoom, me, lite) {
     }
     if (cold) { g.font = `${H * .09}px sans-serif`; g.textAlign = 'center'; for (let k = 0; k < 7; k++) g.fillText('💧', x + Math.cos(k * .9) * cw * .8, y - ch * .4 - Math.abs(Math.sin(k * 1.7)) * H * .08); g.fillText('🥶', x, y - ch); text('撲通！好冷～', W / 2, H * .66, H * .085); }
   }
+  // 冰塊貓咪：半透明冰塊把夥伴包住
+  const iceCube = (x, foot, w, H, r) => {
+    const cw = w * 1.15, ch = w * 1.4, x0 = x - cw / 2, y0 = foot - ch;
+    g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, cw, ch, cw * .16); else g.rect(x0, y0, cw, ch);
+    g.fillStyle = 'rgba(150,215,255,.55)'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+    g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(x0 + cw * .14, y0 + ch * .4); g.lineTo(x0 + cw * .14, y0 + ch * .14); g.lineTo(x0 + cw * .38, y0 + ch * .14); g.stroke();
+    text('❄️', x0 + cw, y0 + ch * .2, H * .08); text(`🧊 冰塊貓咪！解凍中…`, canvas.clientWidth / 2, H * .2, H * .075, '#bfe9ff');
+  };
   function frame(now) {
     if (!canvas.isConnected) return;
     requestAnimationFrame(frame);
@@ -275,8 +283,10 @@ function iceView(canvas, getRoom, me, lite) {
     else if (gap > .02) text(gap > 1.2 ? '大跳躍！' : '跳！', W / 2 + w, ground - hop - w * .6, H * .09, '#ffd966');
     if (r.shield) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, ground, w * .85, Math.PI, 0); g.stroke(); text('🛖', W / 2 - w, ground - w * .3, H * .13); }
     if (r.tangled) text('❄️ 被大雪球打到，下一跳停住', W / 2, H * .24, H * .07);
+    if (showIce(r)) iceCube(W / 2, ground + H * .02, w, H, r);
     } else {
       drawChoose(IceChoice, W, H, drv, now);
+      if (showIce(r)) { const cw = Math.min(H * .27, W * .34); iceCube(W / 2, H * .86, cw, H, r); }
       if (r.shield) text('🛖', W * .2, H * .8, H * .1);
       if (r.tangled) text('❄️ 被大雪球打到，下一跳停住', W / 2, H * .25, H * .05);
     }

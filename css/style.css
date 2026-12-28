@@ -316,3 +316,14 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
   #app.lob>:nth-child(4)>.row{margin:0}
   #app.lob>:nth-child(5){grid-area:btns;margin:0}
 }
+/* 拔河刻度：兩邊各 10 格 */
+.tscale{padding:6px 6px 2px}
+.tscale .dots{display:flex;align-items:center;justify-content:space-between;height:30px}
+.tscale i{flex:none;width:3.6%;max-width:22px;aspect-ratio:1;border-radius:50%;background:#fff;border:2px solid #5a3b2e;box-sizing:border-box;position:relative}
+.tscale i.l{border-color:#ff6f91}.tscale i.r{border-color:#3d9be9}
+.tscale i.o{background:#5a3b2e}
+.tscale i.l.on{background:#ff6f91}.tscale i.r.on{background:#3d9be9}
+.tscale i.end::before{content:'🏁';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px}
+.tscale i.here::after{content:'🚩';position:absolute;left:50%;bottom:30%;font-size:26px;line-height:1}
+.tscale .need{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:clamp(13px,2.4vh,24px);color:#5a3b2e}
+.tscale .need b{font-size:1.5em}.tscale .nl b{color:#e8457a}.tscale .nr b{color:#1f7fd6}

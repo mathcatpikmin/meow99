@@ -33,7 +33,7 @@ const GAMES = {
   boss:    { name: '合力打魔王', icon: '🐲', desc: '連續答對，combo 越高攻擊越強！' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
-const GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 8;
+const GOAL = { race: 40, penguin: 18 }, TUG_CELLS = 10;
 const BOSS_SEC = { 2: '簡單（血量較少）', 1: '正常', 0.5: '困難（要靠連擊才打得倒）' };
 // 魔王血量＝遊戲秒數 × 組數 × 係數
 const BOSS_HP = { 2: .25, 1: .4, 0.5: .65 };
@@ -101,6 +101,11 @@ function hitBy(r, type, ice) {
 }
 // 答錯也前進一點，但車速變慢；連錯越多前進越少，亂按不划算
 function slowDown(r) { r.miss = (r.miss || 0) + 1; r.streak = 0; r.pos += [.3, .1][r.miss - 1] || 0; if (r.miss >= 3) { r.broken = Net.now() + 3000; r.miss = 0; } }
+// 跳浮冰：連錯兩題變冰塊貓咪。落海游回來（1.4 秒）後結冰 1 秒，解凍才能繼續
+const ICE_SWIM = 1400, ICE_HOLD = 1000;
+function iceMiss(r) { r.streak = 0; r.miss = (r.miss || 0) + 1; if (r.miss >= 2) { r.frozen = Net.now() + ICE_SWIM + ICE_HOLD; r.miss = 0; } }
+const isFrozen = r => (r.frozen || 0) > Net.now();
+const showIce = r => isFrozen(r) && r.frozen - Net.now() <= ICE_HOLD;
 // 拔河的力氣：連續答對變壯（拉得更多），連續答錯變小（會被拉回去）
 function tugAnswer(r, ok) {
   if (ok) { r.miss = 0; r.streak = (r.streak || 0) + 1; r.score += r.streak >= 5 ? 2 : r.streak >= 3 ? 1.5 : 1; }
@@ -150,6 +155,13 @@ const sideOf = id => (+id.slice(1)) % 2 ? 'L' : 'R';
 function tugDiff(room) {
   const avg = s => { const a = teamList(room).filter(([id]) => sideOf(id) === s); return a.length ? a.reduce((n, [, t]) => n + run(t, room).score, 0) / a.length : 0; };
   return avg('L') - avg('R');
+}
+// 拔河：繩子兩邊各 10 格，拉滿 10 格立刻獲勝；遊戲越長，每格需要的力氣越多
+const tugGoal = m => Math.max(8, Math.round(durOf(m) / 1000 * .15));
+// 旗子目前在第幾格（正數＝往單數組），只要有領先至少顯示 1 格
+function tugCells(room) {
+  const d = tugDiff(room); if (!d) return 0;
+  return Math.sign(d) * Math.min(TUG_CELLS, Math.max(1, Math.floor(Math.abs(d) / (tugGoal(room.meta) / TUG_CELLS) + 1e-9)));
 }
 const bossMax = room => Math.max(10, Math.round(durOf(room.meta) / 1000 * Math.max(1, teamList(room).length) * (BOSS_HP[room.meta.cfg.bossSec] || .4)));
 const bossDmg = room => teamList(room).reduce((n, [, t]) => n + run(t, room).score, 0);
