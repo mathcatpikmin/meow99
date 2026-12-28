@@ -171,8 +171,26 @@ function iceView(canvas, getRoom, me, lite) {
   // 選浮冰：答對跳過去；答錯浮冰裂開、掉進海裡，再游回原地
   function drawChoose(c, W, H, drv, now) {
     const spots = floeSpots(W, H), home = { x: W / 2, y: H * .84 }, w = Math.min(H * .27, W * .34), j = c.jump;
-    const p = j ? (now - j.t0) / (j.ok ? 450 : 1400) : 1;
+    const p = j ? (now - j.t0) / (j.ok ? 600 : 1400) : 1;
+    // 遠近層次：1＝有數字的三塊，2～4＝海平線附近的小浮冰；答對時每一排往前移一層、變大
+    const step = j && j.ok ? Math.min(1, p) : 0, ease = step * step * (3 - 2 * step);
+    const rowY = [0, .44, .378, .338, .313, .302], spread = [0, 1, .74, .55, .42, .34], size = [0, 1, .6, .4, .27, .18];
+    const mix = (a, b) => a + (b - a) * ease;
+    const spotAt = (L, i) => ({ x: W * (.5 + [-.31, 0, .31][i] * mix(spread[L], spread[L - 1])), y: H * mix(rowY[L], rowY[L - 1]), rx: spots[i].rx * mix(size[L], size[L - 1]) });
+    for (let L = 5; L >= 2; L--) {
+      if (L === 5) g.globalAlpha = ease;   // 最遠的新一排慢慢浮現
+      for (let i = 0; i < 3; i++) { const f = spotAt(L, i); floe(f.x, f.y, f.rx); }
+      g.globalAlpha = 1;
+    }
+    // 答對：跳上去的那塊浮冰滑到腳下，其他的和原本腳下那塊往後退出畫面
+    const base = { x: home.x, y: home.y + H * .02, rx: w * .8 };
+    const landing = j && j.ok ? { x: mix(spots[j.i].x, base.x), y: mix(spots[j.i].y, base.y), rx: mix(spots[j.i].rx, base.rx) } : null;
     spots.forEach((s, i) => {
+      if (landing) {
+        if (i === j.i) return;
+        g.globalAlpha = 1 - ease; floe(s.x + Math.sign(s.x - W / 2) * W * .2 * ease, s.y + H * .25 * ease, s.rx * (1 + .4 * ease)); g.globalAlpha = 1;
+        return;
+      }
       const cracking = j && !j.ok && j.i === i && p < 1;
       if (c.broken.includes(i) && !cracking) { text('〰️', s.x, s.y + 8, s.rx * .5); return; }
       if (cracking && p > .28) {   // 裂成兩半往下沉
@@ -182,12 +200,17 @@ function iceView(canvas, getRoom, me, lite) {
         g.globalAlpha = 1;
       } else { floe(s.x, s.y, s.rx); g.font = `bold ${s.rx * .62}px sans-serif`; g.textAlign = 'center'; g.fillStyle = '#3f2a24'; g.fillText(c.vals[i], s.x, s.y + s.rx * .2); }
     });
-    floe(home.x, home.y + H * .02, w * .8);
+    if (landing) {
+      g.globalAlpha = 1 - ease; floe(base.x, base.y + H * .3 * ease, base.rx * (1 + .3 * ease)); g.globalAlpha = 1;
+      floe(landing.x, landing.y, landing.rx);
+    } else floe(base.x, base.y, base.rx);
     let x = home.x, y = home.y, look = drv, scale = 1, cold = false;
     if (j && p < 1) {
       const s = spots[j.i]; look = j.look;
       const arc = (a, b, k) => { x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k - Math.sin(Math.PI * k) * H * .2; };
-      if (j.ok) { arc(home, s, p); scale = 1 - p * .35; }
+      if (j.ok) {   // 往前跳，浮冰同時迎面靠近
+        x = home.x + (landing.x - home.x) * ease; y = home.y + (landing.y - base.y) * ease - Math.sin(Math.PI * p) * H * .22; scale = 1 - Math.sin(Math.PI * p) * .12;
+      }
       else if (p < .28) { arc(home, s, p / .28); scale = 1 - p; }
       else if (p < .72) { const k = (p - .28) / .44; x = s.x + Math.sin(now / 30) * 5; y = s.y + Math.min(1, k * 2) * H * .09; scale = .72; cold = true; }
       else { arc({ x: s.x, y: s.y + H * .09 }, home, (p - .72) / .28); scale = .72 + (p - .72); }

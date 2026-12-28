@@ -127,7 +127,7 @@ const Play = {
       c.jump = { i, ok, t0: performance.now(), look: { char: d.char, color: d.color } };
       if (!ok) c.broken.push(i);
       ctx.answer(ok, f, byBot);
-      if (ok) ctx.after(next, 500); else ctx.after(() => {}, 1400);
+      if (ok) ctx.after(next, 620); else ctx.after(() => {}, 1400);
     };
     next();
     return { bot() { const c = IceChoice; if (!c) return; const right = c.vals.indexOf(f.a * f.b); jump(Math.random() < .8 ? right : [0, 1, 2].find(i => i !== right && !c.broken.includes(i)) ?? right, true); } };
