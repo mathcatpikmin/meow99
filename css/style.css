@@ -236,3 +236,16 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .boss.flash{animation:flash .5s}
 @keyframes flash{30%{filter:brightness(1.8) saturate(1.5)}60%{transform:translateX(6px)}}
 #app:not(.fit) .boss .hero b{font-size:clamp(14px,1.6vw,22px)}
+/* 數學魔王宮殿 */
+.boss{background:#1d1145 url(../img/palace.svg?v=25) center bottom/cover}
+.boss .dr{line-height:0}.boss svg.boss-king{width:min(70%,clamp(170px,30vh,300px));height:auto;margin:0 auto;filter:drop-shadow(0 6px 10px #000a)}
+.boss svg.bob.boss-king{width:min(70%,clamp(170px,27vh,300px))}
+#app.fit .boss svg.boss-king{height:clamp(130px,24vh,260px);width:auto;max-width:80%}
+@media (orientation:landscape){#app.fit>.arena:has(.boss){align-self:stretch;display:flex}#app.fit .arena .boss{flex:1;display:flex;flex-direction:column;justify-content:space-between}#app.fit .boss svg.boss-king{height:clamp(130px,44vh,420px)}}
+/* 直式平板：魔王靠右，左上角留給 combo */
+@media (orientation:portrait){
+  .boss .dr{padding-left:26%}
+  .boss .combo strong,.boss .combo.c3 strong,.boss .combo.c4 strong,.boss .combo.c5 strong,.boss .combo.c6 strong{font-size:40px}
+  .boss .combo{font-size:15px;max-width:34%}.boss .combo small{font-size:13px}
+}
+#app:not(.fit) .boss svg.bob.boss-king{width:clamp(200px,38vh,380px)}

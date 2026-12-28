@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=24`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=25`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -242,7 +242,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v24`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v25`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);

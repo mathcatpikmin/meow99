@@ -69,11 +69,73 @@ function car(kind, color, size = 56) {
   <div style="position:absolute;left:${size * .38}px;bottom:${size * .22}px">${chibi(kind, color, size * .66)}</div>
   <svg style="position:absolute;bottom:0;left:0" width="${size * 1.5}" height="${size * .55}" viewBox="0 0 90 33"><path d="M4 12 Q6 4 18 6 H62 Q86 8 87 20 Q87 25 80 25 H8 Q3 24 4 12Z" fill="${color}" stroke="#5a3b2e" stroke-width="2.5"/><g fill="#4a3b45" stroke="#fff" stroke-width="2"><circle cx="21" cy="25" r="7"/><circle cx="68" cy="25" r="7"/></g></svg></div>`;
 }
+// 數學魔王（原創向量圖）
 function dragon(hurt) {
-  return `<svg viewBox="0 0 200 160" width="220" class="bob"><g stroke="#2f1f4a" stroke-width="4" stroke-linejoin="round">
-  <path d="M30 70 L4 40 L44 52Z M170 70 L196 40 L156 52Z" fill="#b76cff"/><path d="M66 30 L58 4 L86 24Z M134 30 L142 4 L114 24Z" fill="#ffd966"/>
-  <ellipse cx="100" cy="82" rx="66" ry="58" fill="#7ed28a"/><ellipse cx="100" cy="112" rx="36" ry="26" fill="#d8f6c9"/></g>
-  ${hurt ? '<path d="M62 60 l22 10 -22 10 M138 60 l-22 10 22 10" fill="none" stroke="#2f1f4a" stroke-width="6"/>'
-    : '<g fill="#2f1f4a"><circle cx="74" cy="70" r="11"/><circle cx="126" cy="70" r="11"/></g><g fill="#fff"><circle cx="78" cy="66" r="4"/><circle cx="130" cy="66" r="4"/></g>'}
-  <path d="M80 108 q20 ${hurt ? -10 : 18} 40 0" fill="none" stroke="#2f1f4a" stroke-width="5"/><path d="M88 112 l5 11 6 -9" fill="#fff"/></svg>`;
+  return hurt ? `<svg viewBox="0 0 300 260" width="270" class="bob boss-king"><defs>
+<linearGradient id="bkCape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b2ff7"/><stop offset="1" stop-color="#2a0a5e"/></linearGradient>
+<linearGradient id="bkArm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#565b8f"/><stop offset=".5" stop-color="#262a52"/><stop offset="1" stop-color="#11132b"/></linearGradient>
+<linearGradient id="bkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="1" stop-color="#e59a16"/></linearGradient>
+<radialGradient id="bkOrb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#6ff3ff"/><stop offset="1" stop-color="#1668d8"/></radialGradient>
+<radialGradient id="bkAura"><stop offset="0" stop-color="#c46bff" stop-opacity=".7"/><stop offset="1" stop-color="#c46bff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="150" cy="135" rx="145" ry="125" fill="url(#bkAura)"/>
+<g stroke="#1b0f33" stroke-width="3.5" stroke-linejoin="round">
+<path d="M92 130 C40 150 30 215 14 250 L58 232 L76 255 L108 232 L150 256 L192 232 L224 255 L242 232 L286 250 C270 215 260 150 208 130Z" fill="url(#bkCape)"/>
+<path d="M96 138 L64 78 L112 122Z M204 138 L236 78 L188 122Z" fill="url(#bkCape)"/>
+<path d="M112 150 L104 215 L120 252 L142 252 L150 214 L158 252 L180 252 L196 215 L188 150Z" fill="url(#bkArm)"/>
+<path d="M118 252h24l-3-16h-19zM158 252h24l-2-16h-19z" fill="url(#bkGold)"/>
+<path d="M108 138 Q150 122 192 138 L182 196 L150 212 L118 196Z" fill="url(#bkArm)"/>
+<path d="M118 190 L150 204 L182 190 L180 202 L150 218 L120 202Z" fill="url(#bkGold)"/>
+<circle cx="150" cy="166" r="17" fill="url(#bkGold)"/>
+<path d="M141 157l18 18M159 157l-18 18" stroke="#7a1f6e" stroke-width="6" stroke-linecap="round"/>
+<path d="M112 140 Q76 122 62 158 Q88 150 108 170Z M188 140 Q224 122 238 158 Q212 150 192 170Z" fill="url(#bkArm)"/>
+<path d="M62 158 L52 134 L80 142Z M238 158 L248 134 L220 142Z" fill="url(#bkGold)"/>
+<path d="M74 160 L56 196 L72 204 L96 170Z M226 160 L240 190 L224 200 L204 170Z" fill="url(#bkArm)"/>
+<circle cx="62" cy="202" r="12" fill="#c9b3ff"/><circle cx="234" cy="196" r="12" fill="#c9b3ff"/>
+<path d="M104 70 C78 62 62 38 66 8 C76 34 94 44 116 50Z M196 70 C222 62 238 38 234 8 C224 34 206 44 184 50Z" fill="url(#bkGold)"/>
+<path d="M104 92 Q96 44 150 42 Q204 44 196 92 L206 122 L186 112 L180 132 L120 132 L114 112 L94 122Z" fill="#20123f"/>
+<path d="M114 86 Q114 62 150 62 Q186 62 186 86 Q188 120 150 142 Q112 120 114 86Z" fill="#d9c8ff"/>
+<path d="M112 90 Q108 52 150 52 Q192 52 188 90 L172 72 L166 88 L150 68 L136 90 L128 72Z" fill="#20123f"/>
+<path d="M112 58 L106 22 L130 40 L150 8 L170 40 L194 22 L188 58 Q150 46 112 58Z" fill="url(#bkGold)"/>
+<path d="M150 28v18M141 37h18" stroke="#7a1f6e" stroke-width="5" stroke-linecap="round"/>
+<circle cx="120" cy="45" r="4" fill="#ff5d8f"/><circle cx="180" cy="45" r="4" fill="#6ff3ff"/>
+<path d="M250 250 L264 72" stroke="#1b0f33" stroke-width="11" stroke-linecap="round"/><path d="M250 250 L264 72" stroke="#e5a52a" stroke-width="5" stroke-linecap="round"/>
+<path d="M242 66 Q238 34 266 26 Q294 36 288 68 Q266 90 242 66Z" fill="url(#bkGold)"/>
+<circle cx="265" cy="55" r="19" fill="url(#bkOrb)"/>
+<path d="M258 48l14 14M272 48l-14 14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<path d="M116 86 L144 94 M184 86 L156 94" stroke="#1b0f33" stroke-width="5" stroke-linecap="round"/>
+<path d="M122 92l18 7-18 6M178 92l-18 7 18 6" fill="none" stroke="#ffe66b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M136 128q14-9 28 0" fill="none" stroke="#1b0f33" stroke-width="3.5" stroke-linecap="round"/>
+<g font-family="Arial,sans-serif" font-weight="900" fill="#ffe66b" stroke="#1b0f33" stroke-width="3" paint-order="stroke"><text x="18" y="110" font-size="34">×</text><text x="40" y="66" font-size="22" fill="#6ff3ff">9</text><text x="272" y="140" font-size="26" fill="#ff8fc7">÷</text><text x="16" y="178" font-size="20" fill="#ff8fc7">72</text></g></svg>` : `<svg viewBox="0 0 300 260" width="270" class="bob boss-king"><defs>
+<linearGradient id="bkCape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b2ff7"/><stop offset="1" stop-color="#2a0a5e"/></linearGradient>
+<linearGradient id="bkArm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#565b8f"/><stop offset=".5" stop-color="#262a52"/><stop offset="1" stop-color="#11132b"/></linearGradient>
+<linearGradient id="bkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="1" stop-color="#e59a16"/></linearGradient>
+<radialGradient id="bkOrb"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#6ff3ff"/><stop offset="1" stop-color="#1668d8"/></radialGradient>
+<radialGradient id="bkAura"><stop offset="0" stop-color="#c46bff" stop-opacity=".7"/><stop offset="1" stop-color="#c46bff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="150" cy="135" rx="145" ry="125" fill="url(#bkAura)"/>
+<g stroke="#1b0f33" stroke-width="3.5" stroke-linejoin="round">
+<path d="M92 130 C40 150 30 215 14 250 L58 232 L76 255 L108 232 L150 256 L192 232 L224 255 L242 232 L286 250 C270 215 260 150 208 130Z" fill="url(#bkCape)"/>
+<path d="M96 138 L64 78 L112 122Z M204 138 L236 78 L188 122Z" fill="url(#bkCape)"/>
+<path d="M112 150 L104 215 L120 252 L142 252 L150 214 L158 252 L180 252 L196 215 L188 150Z" fill="url(#bkArm)"/>
+<path d="M118 252h24l-3-16h-19zM158 252h24l-2-16h-19z" fill="url(#bkGold)"/>
+<path d="M108 138 Q150 122 192 138 L182 196 L150 212 L118 196Z" fill="url(#bkArm)"/>
+<path d="M118 190 L150 204 L182 190 L180 202 L150 218 L120 202Z" fill="url(#bkGold)"/>
+<circle cx="150" cy="166" r="17" fill="url(#bkGold)"/>
+<path d="M141 157l18 18M159 157l-18 18" stroke="#7a1f6e" stroke-width="6" stroke-linecap="round"/>
+<path d="M112 140 Q76 122 62 158 Q88 150 108 170Z M188 140 Q224 122 238 158 Q212 150 192 170Z" fill="url(#bkArm)"/>
+<path d="M62 158 L52 134 L80 142Z M238 158 L248 134 L220 142Z" fill="url(#bkGold)"/>
+<path d="M74 160 L56 196 L72 204 L96 170Z M226 160 L240 190 L224 200 L204 170Z" fill="url(#bkArm)"/>
+<circle cx="62" cy="202" r="12" fill="#c9b3ff"/><circle cx="234" cy="196" r="12" fill="#c9b3ff"/>
+<path d="M104 70 C78 62 62 38 66 8 C76 34 94 44 116 50Z M196 70 C222 62 238 38 234 8 C224 34 206 44 184 50Z" fill="url(#bkGold)"/>
+<path d="M104 92 Q96 44 150 42 Q204 44 196 92 L206 122 L186 112 L180 132 L120 132 L114 112 L94 122Z" fill="#20123f"/>
+<path d="M114 86 Q114 62 150 62 Q186 62 186 86 Q188 120 150 142 Q112 120 114 86Z" fill="#d9c8ff"/>
+<path d="M112 90 Q108 52 150 52 Q192 52 188 90 L172 72 L166 88 L150 68 L136 90 L128 72Z" fill="#20123f"/>
+<path d="M112 58 L106 22 L130 40 L150 8 L170 40 L194 22 L188 58 Q150 46 112 58Z" fill="url(#bkGold)"/>
+<path d="M150 28v18M141 37h18" stroke="#7a1f6e" stroke-width="5" stroke-linecap="round"/>
+<circle cx="120" cy="45" r="4" fill="#ff5d8f"/><circle cx="180" cy="45" r="4" fill="#6ff3ff"/>
+<path d="M250 250 L264 72" stroke="#1b0f33" stroke-width="11" stroke-linecap="round"/><path d="M250 250 L264 72" stroke="#e5a52a" stroke-width="5" stroke-linecap="round"/>
+<path d="M242 66 Q238 34 266 26 Q294 36 288 68 Q266 90 242 66Z" fill="url(#bkGold)"/>
+<circle cx="265" cy="55" r="19" fill="url(#bkOrb)"/>
+<path d="M258 48l14 14M272 48l-14 14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<path d="M116 86 L144 94 M184 86 L156 94" stroke="#1b0f33" stroke-width="5" stroke-linecap="round"/>
+<path d="M118 92 L143 99 Q134 110 122 104Z M182 92 L157 99 Q166 110 178 104Z" fill="#ffe66b" stroke="#1b0f33" stroke-width="2.5"/><path d="M131 97v8M169 97v8" stroke="#8a1038" stroke-width="3.5" stroke-linecap="round"/><path d="M134 122q16 11 34-4" fill="none" stroke="#1b0f33" stroke-width="3.5" stroke-linecap="round"/><path d="M157 126l4 8 4-11z" fill="#fff" stroke="#1b0f33" stroke-width="1.5"/>
+<g font-family="Arial,sans-serif" font-weight="900" fill="#ffe66b" stroke="#1b0f33" stroke-width="3" paint-order="stroke"><text x="18" y="110" font-size="34">×</text><text x="40" y="66" font-size="22" fill="#6ff3ff">9</text><text x="272" y="140" font-size="26" fill="#ff8fc7">÷</text><text x="16" y="178" font-size="20" fill="#ff8fc7">72</text></g></svg>`;
 }
