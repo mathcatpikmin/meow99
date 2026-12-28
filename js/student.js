@@ -77,7 +77,7 @@ const Student = {
       const mine = looks['s' + who] || defaultLook(team), left = nums.filter(s => looks['s' + s.n].auto).length;
       app.classList.remove('fit'); app.innerHTML = `<h2>${teamName(team)}：每個人選自己的夥伴</h2><div class="card col">
         <div class="row">${nums.map(s => { const l = looks['s' + s.n]; return `<button class="pick ${s.n === who ? 'on' : ''}" data-s="${s.n}">${chibi(l.char, l.color, 52)}<div style="font-size:16px">${s.n} 號${l.auto ? '' : ' ✅'}</div></button>`; }).join('')}</div>
-        <h2>👉 換 ${who} 號選</h2>
+        <h2>👉 ${who} 號同學請選擇喜歡的角色與顏色</h2>
         <div class="row">${Object.entries(CHARS).map(([k, c]) => `<button class="pick ${k === mine.char ? 'on' : ''}" data-c="${k}">${chibi(k, mine.color, 44)}<div style="font-size:13px">${c.name}</div></button>`).join('')}</div>
         <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}<button class="mint" id="next">我選好了</button></div>
         <div>本組座號：${nums.map(s => s.n + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
