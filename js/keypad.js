@@ -37,7 +37,7 @@ const Keypad = (() => {
     addEventListener('resize', () => { if (box.isConnected && handler) place(); });
   }
   return {
-    show(fn) { handler = fn; if (!box) build(); toggle(open); },
+    show(fn, folded) { handler = fn; if (!box) build(); if (folded) open = false; toggle(open); },
     hide() { handler = null; if (box) { box.style.display = 'none'; pill.style.display = 'none'; } }
   };
 })();

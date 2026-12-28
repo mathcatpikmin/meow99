@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}`;
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=16`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -164,58 +164,58 @@ const Teacher = {
     function review() {
       const facts = wrongFacts(room);
       app.innerHTML = `<h2>⚡ 錯題快問快答</h2>
+        <div class="row"><button class="pink" id="draw">🎲 抽籤</button></div><div class="row" id="lot"></div>
         <div class="row"><button class="white small" id="seat">${showSeat ? '隱藏' : '顯示'}錯題清單</button><button class="white small" id="back">回遊戲室</button></div>
         ${showSeat ? `<div class="card row">${facts.map(f => `<div class="chip">${f.a} × ${f.b}<div class="hint">${f.n} 次<br>${Object.keys(f.who).filter(k => !/^t\d$/.test(k)).join('、')}</div></div>`).join('')}</div>` : ''}
         <div id="one"></div>`;
       $('#seat').onclick = () => { showSeat = !showSeat; review(); };
-      $('#back').onclick = () => { view = ''; drillId++; Keypad.hide(); toLobby(); render(); };
+      $('#back').onclick = () => { view = ''; drillId++; Keypad.hide(); if (room.meta.state === 'lobby') render(); else toLobby(); };
+      $('#draw').onclick = draw;
       current = null; drillId++;
+      if (room.meta.state === 'quiz') { $('#draw').textContent = '🎲 再抽一次'; Keypad.hide(); return lot(); }
       if (!facts.length) return $('#one').innerHTML = '<div class="card col"><h2>這一場沒有錯題 🎉</h2></div>';
       $('#one').innerHTML = `<div class="card col"><h2>共 ${facts.length} 題，看到就搶答！</h2><button class="pink" id="go">開始</button></div>`;
       $('#go').onclick = () => drill(facts);
       Keypad.show(k => current && current(k));
     }
-    // 一題接一題：答對立刻換下一題；答錯立刻重打，這題最後再考一次
     function drill(facts) {
-      const el = $('#one'), queue = [...facts], start = Date.now(), id = ++drillId, missed = new Set();
-      let f, typed = '', done = 0, busy = false;
-      el.innerHTML = `<div class="card col"><div class="row"><span id="prog"></span><span id="sec"></span></div><div class="question drill"></div>
-        <div class="row" style="max-width:640px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="white" data-k="x">清除</button></div></div>`;
-      const alive = () => drillId === id && el.isConnected;
-      const clock = setInterval(() => { if (!alive()) return clearInterval(clock); $('#sec', el).textContent = `⏱ ${Math.floor((Date.now() - start) / 1000)} 秒`; }, 200);
-      const next = () => {
-        if (!alive()) return;
-        busy = false; typed = ''; f = queue.shift();
-        if (!f) {
-          clearInterval(clock); current = null; beep('win');
-          const s = ((Date.now() - start) / 1000).toFixed(1);
-          el.innerHTML = `<div class="card col"><div class="question drill">🎉 ${s} 秒</div><h2>${facts.length} 題完成，一次就答對 ${facts.length - missed.size} 題</h2><button class="pink" id="go">再快一次！</button></div>`;
-          $('#go', el).onclick = () => drill(shuffle([...facts]));
-          return;
-        }
-        $('#prog', el).textContent = `${done} / ${facts.length}`;
-        $('.question', el).innerHTML = `${f.a} × ${f.b} = <span id="ans">？</span>`;
-      };
-      current = k => {
-        if (busy) return;
-        const ans = $('#ans', el), want = String(f.a * f.b);
-        typed = k === 'x' ? '' : k === 'back' ? typed.slice(0, -1) : (typed + k).slice(0, 2);
-        ans.textContent = typed || '？';
-        if (typed.length < want.length) return;
-        busy = true;
-        const ok = typed === want; ans.className = ok ? 'good pop' : 'bad shake'; beep(ok ? 'ok' : 'no');
-        if (ok) { if (!queue.includes(f)) done++; setTimeout(next, 250); return; }
-        if (!missed.has(f)) { missed.add(f); queue.push(f); }
-        setTimeout(() => { if (!alive()) return; busy = false; typed = ''; ans.className = ''; ans.textContent = '？'; }, 500);
-      };
-      $$('[data-k]', el).forEach(b => b.onclick = () => current && current(b.dataset.k));
-      next();
+      const id = ++drillId;
+      current = Drill.run($('#one'), facts, { alive: () => drillId === id, again: () => drill(shuffle([...facts])) });
+    }
+    // 抽籤：每組抽一位座號，全部抽過一輪才會重複
+    function draw() {
+      const cfg = room.meta.cfg, ids = teamIds(cfg), joined = ids.filter(t => { const x = (room.teams || {})[t]; return x && !x.bot && x.char; });
+      const key = `mp-drawn-${rk}`, drawn = store.sget(key) || {}, picks = {};
+      (joined.length ? joined : ids).forEach(t => {
+        const seats = cfg.groups[+t.slice(1) - 1] || [];
+        let pool = seats.filter(n => !(drawn[t] || []).includes(n));
+        if (!pool.length) { const last = (drawn[t] || []).slice(-1)[0]; drawn[t] = []; pool = seats.length > 1 ? seats.filter(n => n !== last) : seats; toast(`${teamName(t)}全部抽過了，重新開始`); }
+        picks[t] = pick(pool); (drawn[t] = drawn[t] || []).push(picks[t]);
+      });
+      store.sset(key, drawn);
+      // 先出這場的錯題，不足 5 題再補新題
+      const facts = shuffle(wrongFacts(room).slice(0, 10)).slice(0, 5).map(f => ({ a: f.a, b: f.b }));
+      for (let i = 0; facts.length < 5 && i < 50; i++) { const f = newFact(cfg); if (!facts.some(x => x.a * x.b === f.a * f.b)) facts.push(f); }
+      drillId++; current = null; Keypad.hide(); beep('item');
+      $('#one').innerHTML = ''; $('#draw').textContent = '🎲 再抽一次';
+      Net.update(base, { 'meta/quiz': { id: Date.now(), picks, facts }, 'meta/state': 'quiz' });
+    }
+    function lot() {
+      const el = $('#lot'), q = room.meta.quiz;
+      if (!el || room.meta.state !== 'quiz' || !q) return;
+      const html = Object.entries(q.picks).map(([id, seat]) => {
+        const t = (room.teams || {})[id] || {}, l = (t.looks || {})['s' + seat] || { char: t.char || LOOK_KINDS[+id.slice(1) - 1], color: t.color || COLORS[+id.slice(1) - 1] };
+        const p = t.quiz && t.quiz.id === q.id ? t.quiz : null;
+        return `<div class="card col lotcard">${chibi(l.char, l.color, 90)}<div>${teamName(id)}</div><div class="seat">${seat} 號</div><div class="${p && p.sec ? 'good' : ''}">${!p ? '準備中' : p.sec ? `✅ ${p.sec} 秒，一次答對 ${p.first} 題` : `作答中 ${p.done} / ${p.total}`}</div></div>`;
+      }).join('');
+      if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
     }
     function render() {
       if (!room || !room.meta) return;
       const m = room.meta;
       if (!seen) seen = new Set(Object.values(room.teams || {}).flatMap(t => Object.keys(t.wrong || {})));
-      if (view === 'review' && m.state !== 'play') return;
+      if (view === 'review' && m.state !== 'play') return lot();
+      if (m.state === 'quiz') { view = 'review'; return review(); }
       const sig = m.state + m.round;
       if (view !== sig) { Keypad.hide(); view = sig; ({ lobby, play, result }[m.state])(); }
       if (m.state === 'lobby') teams();

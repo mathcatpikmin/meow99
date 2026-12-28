@@ -167,3 +167,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .ctrl button{margin:6px}.ctrl #hold{font-size:28px;padding:8px 34px}
 #pauseMsg{text-align:center;font-size:clamp(20px,3vw,32px);color:#d63a5f}
 #count #resume{font-size:32px;padding:12px 44px}
+/* 抽籤 */
+#draw{font-size:30px;padding:10px 40px}
+.lotcard{margin:6px;min-width:150px;font-size:22px}.lotcard .seat{font-size:48px;color:#ff6f91;line-height:1.1}
+#lotbox{width:100%;max-width:760px;margin:0 auto}
+#lotbox [data-k]{font-size:clamp(28px,6vmin,48px);min-width:clamp(60px,13vmin,100px);padding:8px 0;margin:4px}
+#lotbox #prog,#lotbox #sec{font-size:22px}

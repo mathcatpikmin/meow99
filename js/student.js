@@ -42,7 +42,7 @@ const Student = {
     const lookOf = s => s.bot ? { char: 'tabby', color: '#b28dff' } : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
     const me = () => room.teams[team];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    const stop = () => { [...timers, ...turnTimers].forEach(clearTimeout); timers = []; turnTimers = []; ctl = null; game = null; };
+    const stop = () => { [...timers, ...turnTimers].forEach(clearTimeout); timers = []; turnTimers = []; ctl = null; game = null; Keypad.hide(); };
     if (team) Net.presence(`${base}/teams/${team}/online`);
     keepAwake();
 
@@ -214,6 +214,21 @@ const Student = {
       };
       tick();
     }
+    // 老師抽籤：被抽到的同學快問快答
+    function lotQuiz() {
+      const q = room.meta.quiz, seat = q.picks[team], t = me();
+      app.classList.remove('fit');
+      if (!seat) { app.innerHTML = '<h1>看大螢幕，幫同學加油！</h1>'; return; }
+      const l = (t.looks || {})['s' + seat] || { char: t.char, color: t.color };
+      const report = p => Net.set(`${base}/teams/${team}/quiz`, { id: q.id, ...p });
+      app.innerHTML = `<h1>🎲 抽中了！</h1><div id="lotbox"><div class="card col"><div class="bob">${chibi(l.char, l.color, 140)}</div><div class="question drill">${seat} 號</div><h2>${teamName(team)} ${seat} 號同學，準備快問快答！</h2><button class="pink" id="begin">開始</button></div></div>`;
+      $('#begin').onclick = () => {
+        const sig = view, box = $('#lotbox');
+        app.querySelector('h1').textContent = `⚡ ${teamName(team)} ${seat} 號`;
+        const key = Drill.run(box, shuffle([...q.facts]), { alive: () => view === sig, progress: (done, total) => report({ done, total }), end: (sec, first) => { Keypad.hide(); report({ done: q.facts.length, total: q.facts.length, sec, first }); } });
+        Keypad.show(key, true);
+      };
+    }
     function onEvents() {
       Object.entries(room.events || {}).forEach(([k, e]) => {
         if (e.to !== team || handled.has(k)) return;
@@ -246,6 +261,7 @@ const Student = {
       if (!team) { if (demo) { team = 't1'; look = defaultLook(team); room.teams.t1 = { bot: false, ...look }; Net.update(`${base}/teams/t1`, room.teams.t1); } else { view = 'group'; return chooseGroup(); } }
       const t = room.teams[team];
       if (!t || t.bot) { if (m.state === 'play') return; team = null; store.sset(key, null); view = ''; return chooseGroup(); }
+      if (m.state === 'quiz' && m.quiz) { if (view !== 'quiz' + m.quiz.id) { view = 'quiz' + m.quiz.id; stop(); lotQuiz(); } return; }
       if (!t.ready) { stop(); const sig = 'setup' + !!t.wrongSeat + JSON.stringify(m.cfg.groups); if (view !== sig) { view = sig; look = { char: t.char || look.char, color: t.color || look.color }; setup(); } return; }
       if (m.state === 'play') {
         if (view !== 'play' + m.round) { view = 'play' + m.round; startGame(); }
