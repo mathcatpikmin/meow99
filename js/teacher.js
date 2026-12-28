@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=22`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=23`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -226,19 +226,23 @@ const Teacher = {
     const stop = Engine.host(rk, r => { room = r; render(); });
     // 大投影：各組下一棒的座號，老師確認平板交到對的人手上再按繼續
     function nextUp(m, p, turn, wait) {
-      const el = $('#nextUp'), show = p || wait > 0, next = !!p && p.why === 'turn', i = turn + (next ? 1 : 0);
-      const html = !show ? '' : `<div class="nt">${next ? '👉 下一棒，請拿平板' : '👉 這一棒'}</div>` + teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
+      // 暫停或倒數時用大號碼牌；遊戲進行中用小號碼牌預告下一棒
+      const el = $('#nextUp'), big = !!p || wait > 0, next = !big || (!!p && p.why === 'turn'), i = turn + (next ? 1 : 0), last = i >= sizeOf(m.cfg);
+      const left = Math.ceil((turnEnd(m) - Net.now()) / 1000), soon = !big && !last && left <= 3;
+      const title = last ? '🏁 最後一棒！' : !big ? (soon ? `⏳ 再 ${left} 秒換下一棒` : '下一棒') : next ? '👉 下一棒，請拿平板' : '👉 這一棒';
+      const html = `<div class="nt">${title}</div>` + (last ? '' : teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
         const seats = m.cfg.groups[+id.slice(1) - 1] || [], n = seats[i % sizeOf(m.cfg)];
         const l = (t.looks || {})['s' + n] || { char: t.char, color: t.color };
         return `<div class="nc">${n ? chibi(l.char, l.color, 70, 'happy', outfitOf(m.game)) : chibi('tabby', '#b28dff', 70)}<div><div>${teamName(id)}</div><b>${n ? n + ' 號' : '電腦貓'}</b></div></div>`;
-      }).join('');
-      if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; if (html) scrollTo(0, 0); }
+      }).join(''));
+      el.classList.toggle('mini', !big);
+      if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; if (big) scrollTo(0, 0); }
     }
     ticker = setInterval(() => {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v23`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);

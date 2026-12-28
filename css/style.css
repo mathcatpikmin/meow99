@@ -208,3 +208,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #lotbox .question.drill{white-space:nowrap;font-size:clamp(40px,11vmin,130px);letter-spacing:2px}
 #lotbox .tiles{display:grid;grid-template-columns:repeat(3,auto);justify-content:center}
 #lotbox.nopad .tiles{display:none}
+/* 進行中的下一棒預告：一行小號碼牌 */
+#nextUp.mini{gap:8px;align-items:center}
+#nextUp.mini .nt{width:auto;font-size:clamp(20px,2.2vw,30px)}
+#nextUp.mini .nc{border-width:3px;border-radius:14px;padding:0 8px;font-size:clamp(14px,1.3vw,20px)}
+#nextUp.mini .nc b{font-size:clamp(26px,2.6vw,44px)}
+#nextUp.mini .nc .chibi{width:clamp(34px,2.8vw,56px)}
+#nextUp.mini .nc b+*,#nextUp.mini .nc>div{display:flex;align-items:center;gap:6px}
