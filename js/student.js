@@ -151,7 +151,8 @@ const Student = {
         pause: racing ? 1500 : 2000, gapMs: racing ? 200 : 450,
         broken: () => isBroken(run(me(), room)),
         frozen: () => isFrozen(run(me(), room)),
-        locked: () => isBroken(run(me(), room)) || isFrozen(run(me(), room)) || Net.now() < lockUntil || !isRunning(meta()) || !!list[seatIdx % list.length].bot,
+        hurt: () => isOuch(run(me(), room)),
+        locked: () => isBroken(run(me(), room)) || isFrozen(run(me(), room)) || isOuch(run(me(), room)) || Net.now() < lockUntil || !isRunning(meta()) || !!list[seatIdx % list.length].bot,
         lock: ms => lockUntil = Net.now() + ms,
         after: (fn, ms) => { lockUntil = Net.now() + ms; turnTimers.push(setTimeout(fn, ms)); },
         answer(ok, f, byBot) {
@@ -167,10 +168,10 @@ const Student = {
               if (m.game === 'boss' && comboTier(r.streak) > comboTier(r.streak - 1)) { const fx = COMBO_FX[comboTier(r.streak)]; toast(`${fx[1]} 升級！${fx[2]}`); beep('item'); }
             }
             if (r.tangled) { r.tangled = false; toast('毛線纏住了，這次車子沒動'); }
-            else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; if (m.game !== 'boss') toast('連對 3 題，加速衝刺！'); } }
+            else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; if (m.game === 'race' || m.game === 'penguin') toast('連對 3 題，加速衝刺！'); } }
             if (hasItems(m.game) && m.mode === 'item' && !inv.item) { const tier = itemTier(room, team); if (r.streak % tier.every === 0) giveItem(tier); }
           } else {
-            if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else if (m.game === 'penguin') iceMiss(r); else { if (m.game === 'boss' && r.streak >= 3 && !byBot) toast('💨 combo 中斷了，看清楚再按！'); r.streak = 0; }
+            if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else if (m.game === 'penguin') iceMiss(r); else if (m.game === 'balloon') dartMiss(r); else { if (m.game === 'boss' && r.streak >= 3 && !byBot) toast('💨 combo 中斷了，看清楚再按！'); r.streak = 0; }
             if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no');
           }
           save(r);
@@ -201,7 +202,7 @@ const Student = {
         const r = meta(), now = Net.now(), turn = r.turn || 0, p = pauseOf(r);
         if (turn !== seatIdx) {   // 換下一位：清掉上一位的題目與狀態
           turnTimers.forEach(clearTimeout); turnTimers = []; seatIdx = turn; lockUntil = 0; began = false;
-          me().run = { ...myRun(), miss: 0, broken: 0, frozen: 0, streak: m.game === 'boss' ? myRun().streak : 0 }; $('#box').classList.remove('broken');
+          me().run = { ...myRun(), miss: 0, broken: 0, frozen: 0, ouch: 0, streak: m.game === 'boss' ? myRun().streak : 0 }; $('#box').classList.remove('broken'); $$('#box .ouch').forEach(x => x.remove());
           ctl = Play[m.game]($('#box'), ctx); showTurn();
         }
         if (p) {
@@ -281,9 +282,10 @@ const Student = {
       let title = boss ? (win ? '🎉 全班打敗魔王了！' : '魔王還剩一點點，再挑戰一次！') : place === 1 ? '🏆 第一名！' : `第 ${place} 名，很棒！`;
       if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : (d > 0) === (sideOf(team) === 'L') ? '🏆 拔河贏了！' : '差一點，下次加油！'; }
       if (m.game === 'cake') title = '🍰 蛋糕塔完成！';
-      app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1>${m.game === 'cake' ? '<div class="arena cakes big" id="cakes"></div>' : ''}<div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
+      if (m.game === 'balloon') title = '🎯 飛鏢統計';
+      app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1>${m.game === 'cake' || m.game === 'balloon' ? '<div class="arena cakes big" id="cakes"></div>' : ''}<div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
         ${demo ? `<div class="row">每人時間：${secButtons()}</div><h2>換一個遊戲</h2><div class="row">${Object.entries(GAMES).map(([k, g]) => `<button class="white" data-g="${k}">${g.icon} ${g.name}</button>`).join('')}<button class="mint" data-item>道具：${demoItems ? '開啟' : '關閉'}</button></div><button class="white small" onclick="location.reload()">回首頁</button>` : '<h2>看大螢幕，等下一場</h2>'}</div>`;
-      if (m.game === 'cake') cakeTowers($('#cakes'), room, team);
+      if (m.game === 'cake' || m.game === 'balloon') cakeTowers($('#cakes'), room, team);
       $$('[data-sec]').forEach(b => b.onclick = () => { setSec(+b.dataset.sec); result(); });
       const again = g => Engine.start(rk, room, g, demoItems ? 'item' : 'normal');
       $$('[data-g]').forEach(b => b.onclick = () => again(b.dataset.g));

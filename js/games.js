@@ -34,20 +34,21 @@ function teamPanels(el, room) {
       if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
       if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
     }
-    const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${no(d.n)} 號` : ''}</span>`;
-    const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : room.meta.game === 'penguin' && isFrozen(r) ? '🧊 結冰' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
+    const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : room.meta.game === 'balloon' ? `🎯 ${r.score} 鏢` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${no(d.n)} 號` : ''}</span>`;
+    const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : room.meta.game === 'penguin' && isFrozen(r) ? '🧊 結冰' : room.meta.game === 'balloon' && isOuch(r) ? '🤕 好痛' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
     if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;
   });
 }
 // 蛋糕疊疊樂：答對一題疊一層，越多越高（只新增新的那幾層，才會有掉下來的動畫）
 function cakeTowers(el, room, me) {
-  const list = teamList(room), ids = 'cake' + list.map(([id]) => id).join();
+  const dart = room.meta.game === 'balloon', list = teamList(room), ids = room.meta.game + list.map(([id]) => id).join();
   let wrap = $('.towers', el);
   if (!wrap || wrap.dataset.ids !== ids) {
     el.innerHTML = `<div class="towers" data-ids="${ids}">${list.map(([id, t]) => `<div class="tower ${id === me ? 'me' : ''}" data-id="${id}"><div class="stack"><span class="top">${chibi(t.char, t.color, 46)}</span></div><div class="base"></div><div class="name">${teamName(id)}${t.bot ? '（電腦）' : ''}</div><div class="num"></div></div>`).join('')}</div>`;
     wrap = $('.towers', el);
   }
+  if (dart) return dartPiles(wrap, room, list);
   // 層高依目前最高分調整，蛋糕塔不會超出畫面
   const step = Math.min(9, 100 / Math.max(1, ...list.map(([, t]) => run(t, room).score)));
   list.forEach(([id, t]) => {
@@ -58,6 +59,23 @@ function cakeTowers(el, room, me) {
     layers.forEach((d, i) => { d.style.bottom = i * step + '%'; d.style.height = step + '%'; });
     $('.top', stack).style.bottom = n * step + '%';
     $('.num', col).textContent = `🍰 ${n} 層`;
+  });
+}
+const dartSvg = color => `<svg viewBox="0 0 40 40"><path d="M5 5l13 7-6 6z" fill="#b8c2cc" stroke="#5a3b2e" stroke-width="2" stroke-linejoin="round"/><path d="M13 13l15 15" stroke="#5a3b2e" stroke-width="7" stroke-linecap="round"/><path d="M14 14l13 13" stroke="#ffd966" stroke-width="3" stroke-linecap="round"/><path d="M26 26l12 1-4 4 1 7-8-5-1-7z" fill="${color}" stroke="#5a3b2e" stroke-width="2" stroke-linejoin="round"/></svg>`;
+// 氣球獵人：射中一顆就多一支飛鏢，大小依最多的那組自動調整，全部放得下
+function dartPiles(wrap, room, list) {
+  const most = Math.max(1, ...list.map(([, t]) => run(t, room).score));
+  list.forEach(([id, t]) => {
+    const col = $(`[data-id="${id}"]`, wrap), stack = $('.stack', col), n = run(t, room).score;
+    let pile = $('.pile', stack);
+    if (!pile) { pile = document.createElement('div'); pile.className = 'pile'; stack.appendChild(pile); }
+    while (pile.children.length > n) pile.lastChild.remove();
+    while (pile.children.length < n) pile.insertAdjacentHTML('beforeend', dartSvg(t.color));
+    const W = stack.clientWidth, H = stack.clientHeight;
+    let s = Math.max(12, Math.floor(Math.min(58, W / 2)));
+    while (s > 8 && Math.ceil(most / Math.max(1, Math.floor(W / s))) * s > H) s--;
+    $$('svg', pile).forEach(d => { d.style.width = d.style.height = s + 'px'; });
+    $('.num', col).textContent = `🎯 ${n} 鏢`;
   });
 }
 // 打魔王：每組的 combo 越高，角色光芒越強、丟出的魔法越多越大
@@ -144,9 +162,7 @@ function scoreArena(el, room, me) {
   }
   if (g === 'boss') return bossArena(el, room, me);
   if (g === 'cake') { el.className = 'arena cakes'; return cakeTowers(el, room, me); }
-  // 氣球：分數排行
-  el.className = 'arena';
-  el.innerHTML = `<div class="row" style="padding:4px">${teamList(room).map(([id, t]) => `<div style="text-align:center;${id === me ? 'background:#fff0c2;border-radius:14px' : ''};padding:0 8px">${chibi(t.char, t.color, 40)}<div>${teamName(id)}　🎈 ${run(t, room).score}</div></div>`).join('')}</div>`;
+  el.className = 'arena cakes darts'; cakeTowers(el, room, me);   // 氣球：飛鏢越積越多
 }
 
 const Play = {
@@ -205,7 +221,15 @@ const Play = {
         if (ctx.locked()) return;
         const f = { a: +btn.dataset.a, b: +btn.dataset.b };
         if (f.a * f.b === target) { btn.classList.add('gone'); left--; $('.left', box).textContent = left; ctx.answer(true, f); if (!left) ctx.after(next, 350); }
-        else { btn.classList.add('shake'); setTimeout(() => btn.classList.remove('shake'), 400); ctx.answer(false, f); ctx.lock(1800); }
+        else {
+          btn.classList.add('shake'); setTimeout(() => btn.classList.remove('shake'), 400); ctx.answer(false, f);
+          if (!ctx.hurt()) return ctx.lock(1800);
+          const o = document.createElement('div'); o.className = 'ouch';
+          o.innerHTML = `<div class="who">${dartSvg('#ff6f91')}<span>😿</span></div><b>${pick(OUCH_LINES)}</b><i>冷靜 3 秒</i>`;
+          box.appendChild(o);
+          [2, 1].forEach(n => setTimeout(() => { $('i', o).textContent = `冷靜 ${n} 秒`; }, (3 - n) * 1000));
+          ctx.after(() => o.remove(), OUCH_MS);
+        }
       });
     };
     next();

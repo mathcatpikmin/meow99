@@ -106,6 +106,10 @@ const ICE_SWIM = 1400, ICE_HOLD = 1000;
 function iceMiss(r) { r.streak = 0; r.miss = (r.miss || 0) + 1; if (r.miss >= 2) { r.frozen = Net.now() + ICE_SWIM + ICE_HOLD; r.miss = 0; } }
 const isFrozen = r => (r.frozen || 0) > Net.now();
 const showIce = r => isFrozen(r) && r.frozen - Net.now() <= ICE_HOLD;
+// 氣球獵人：連錯兩題＝飛鏢射到自己，冷卻 3 秒
+const OUCH_MS = 3000, OUCH_LINES = ['哎呀！射到自己了，好痛…', '喵嗚～飛鏢怎麼飛回來了！', '噢！我的屁股不是氣球啦！', '好痛痛～先呼呼一下再射！'];
+function dartMiss(r) { r.streak = 0; r.miss = (r.miss || 0) + 1; if (r.miss >= 2) { r.ouch = Net.now() + OUCH_MS; r.miss = 0; } }
+const isOuch = r => (r.ouch || 0) > Net.now();
 // 拔河的力氣：連續答對變壯（拉得更多），連續答錯變小（會被拉回去）
 function tugAnswer(r, ok) {
   if (ok) { r.miss = 0; r.streak = (r.streak || 0) + 1; r.score += r.streak >= 5 ? 2 : r.streak >= 3 ? 1.5 : 1; }

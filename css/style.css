@@ -327,3 +327,21 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .tscale i.here::after{content:'🚩';position:absolute;left:50%;bottom:30%;font-size:26px;line-height:1}
 .tscale .need{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:clamp(13px,2.4vh,24px);color:#5a3b2e}
 .tscale .need b{font-size:1.5em}.tscale .nl b{color:#e8457a}.tscale .nr b{color:#1f7fd6}
+/* 氣球獵人：飛鏢堆 */
+.darts .towers{background:linear-gradient(#eef8ff,#dff0ff)}
+.darts .stack .top{bottom:100%}
+.pile{position:absolute;inset:0;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;overflow:hidden}
+.pile svg{display:block;animation:fly .35s ease-out}
+@keyframes fly{from{transform:translate(-40px,-60px) rotate(-30deg);opacity:0}}
+@media (orientation:portrait){#app.fit>.arena.darts .towers{height:170px;min-height:0}}
+#app.tv>#stage.g-balloon{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#app.tv .g-balloon>.arena{order:-1}#app.tv .g-balloon>#arena{align-self:stretch}
+@media (orientation:portrait){#app.tv>#stage.g-balloon{grid-template-columns:minmax(0,1fr)}}
+/* 射到自己 */
+#box{position:relative}
+#box .ouch{position:absolute;inset:0;z-index:5;border-radius:inherit;background:rgba(255,240,244,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:10px;animation:shk .4s 2}
+.ouch .who{display:flex;align-items:center;gap:4px;font-size:clamp(48px,10vh,90px);line-height:1}
+.ouch .who svg{width:1em;height:1em;transform:scaleX(-1) rotate(90deg)}
+.ouch b{font-size:clamp(22px,4.5vh,38px);color:#e0326b}
+.ouch i{font-style:normal;font-size:clamp(18px,3vh,28px)}
+@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
