@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=18`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=19`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -138,7 +138,7 @@ const Teacher = {
     }
     function play() {
       const m = room.meta;
-      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button></div><div id="pauseMsg"></div><div id="panels"></div><div class="arena" id="arena"></div>`;
+      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button></div><div id="pauseMsg"></div><div class="row" id="nextUp"></div><div id="panels"></div><div class="arena" id="arena"></div>`;
       $('#end').onclick = () => Net.set(`${base}/meta/state`, 'result');
       $('#hold').onclick = () => pauseOf(room.meta) ? resumeGame(base, room.meta) : pauseGame(base, room.meta);
     }
@@ -222,6 +222,16 @@ const Teacher = {
       if (m.state === 'play') { teamPanels($('#panels'), room); scoreArena($('#arena'), room, null); }
     }
     const stop = Engine.host(rk, r => { room = r; render(); });
+    // 大投影：各組下一棒的座號，老師確認平板交到對的人手上再按繼續
+    function nextUp(m, p, turn, wait) {
+      const el = $('#nextUp'), show = p || wait > 0, next = !!p && p.why === 'turn', i = turn + (next ? 1 : 0);
+      const html = !show ? '' : `<div class="nt">${next ? '👉 下一棒，請拿平板' : '👉 這一棒'}</div>` + teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
+        const seats = m.cfg.groups[+id.slice(1) - 1] || [], n = seats[i % sizeOf(m.cfg)];
+        const l = (t.looks || {})['s' + n] || { char: t.char, color: t.color };
+        return `<div class="nc">${n ? chibi(l.char, l.color, 70, 'happy', outfitOf(m.game)) : chibi('tabby', '#b28dff', 70)}<div><div>${teamName(id)}</div><b>${n ? n + ' 號' : '電腦貓'}</b></div></div>`;
+      }).join('');
+      if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; if (html) scrollTo(0, 0); }
+    }
     ticker = setInterval(() => {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
@@ -229,6 +239,7 @@ const Teacher = {
       $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
+      nextUp(m, p, turn, wait);
       $('#pauseMsg').textContent = p ? (p.why === 'turn' ? '⏰ 時間到！各組已暫停，按「繼續」後倒數 3 秒' : '⏸ 老師暫停中，各組畫面已鎖住') : '';
     }, 200);
   }

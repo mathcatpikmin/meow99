@@ -179,3 +179,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .scan .view{position:relative;width:min(88vw,60vh,520px);aspect-ratio:1;flex:none;border:5px solid var(--ink);border-radius:24px;overflow:hidden;background:#333}
 .scan video{width:100%;height:100%;object-fit:cover}
 .scan .view i{position:absolute;inset:14%;border:5px dashed #fff;border-radius:18px}
+/* 老師大投影：下一棒號碼牌 */
+#nextUp:empty{display:none}#nextUp{gap:14px;margin:6px 0}
+#nextUp .nt{width:100%;text-align:center;font-size:clamp(22px,3vw,36px)}
+.nc{display:flex;align-items:center;gap:6px;background:#fff;border:5px solid var(--ink);border-radius:22px;padding:4px 10px;font-size:clamp(18px,1.8vw,30px);line-height:1.1}
+.nc b{font-size:clamp(40px,4.6vw,96px);color:#e0326b;white-space:nowrap}
+.nc .chibi{width:clamp(48px,4.6vw,100px);height:auto}
