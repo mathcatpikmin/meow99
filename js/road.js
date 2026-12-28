@@ -100,9 +100,11 @@ function cockpitView(canvas, getRoom, me, lite) {
     // 後照鏡裡是現在的駕駛
     const mw = H * .3; g.fillStyle = '#eaf7ff'; g.strokeStyle = '#3d3540'; g.lineWidth = 5; g.beginPath(); g.rect(W - mw - 12, 10, mw, mw * .8); g.fill(); g.stroke();
     const face = chibiImg(drv.char, drv.color); if (face.complete) g.drawImage(face, 0, 0, face.width, face.height * .74, W - mw - 12 + mw * .12, 14, mw * .76, mw * .74);
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(12, H - 34, 116, 24); g.fillStyle = '#5a3b2e'; g.font = 'bold 15px sans-serif'; g.textAlign = 'left'; g.fillText(`時速 ${Math.round(speed * 4)} 公里`, 20, H - 17);
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(12, H - 62, 116, 24); g.fillStyle = '#5a3b2e'; g.fillText(`第 ${Math.floor(r.pos / GOAL.race) + 1} 圈`, 20, H - 45);
-    if (drv.n) { g.fillStyle = '#fff'; g.fillRect(W - mw - 12, mw * .8 + 14, mw, 24); g.fillStyle = '#5a3b2e'; g.textAlign = 'center'; g.fillText(`${drv.n} 號駕駛`, W - mw / 2 - 12, mw * .8 + 31); }
+    // 字的大小跟著畫面大小走
+    const k = Math.max(1, Math.min(2.2, Math.min(W, H * 1.4) / 360));
+    g.font = `bold ${15 * k}px sans-serif`; g.textAlign = 'left';
+    [`時速 ${Math.round(speed * 4)} 公里`, `第 ${Math.floor(r.pos / GOAL.race) + 1} 圈`].forEach((s, i) => { const y = H - 10 - (i + 1) * 24 * k - i * 4; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(12, y, 116 * k, 24 * k); g.fillStyle = '#5a3b2e'; g.fillText(s, 12 + 8 * k, y + 17 * k); });
+    if (drv.n) { g.fillStyle = '#fff'; g.fillRect(W - mw - 12, mw * .8 + 14, mw, 24 * k); g.fillStyle = '#5a3b2e'; g.textAlign = 'center'; g.fillText(`${drv.n} 號`, W - mw / 2 - 12, mw * .8 + 14 + 18 * k); }
     if (r.tangled) { g.font = `${H * .25}px sans-serif`; g.textAlign = 'center'; g.fillText('🧶', W * .22, H * .8); }
     if (r.shield) { g.strokeStyle = 'rgba(120,220,255,.85)'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); }
   }

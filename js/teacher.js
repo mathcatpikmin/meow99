@@ -159,32 +159,37 @@ const Teacher = {
         Net.push(`teachers/${uid}/history`, { at: Net.now(), cls: m.cfg.name, game: GAMES[m.game].name, wrong: Object.values(all).sort((a, b) => b.n - a.n) });
       }
     }
+    let current = null;   // 目前練習那一題的按鍵處理
     function review() {
       const facts = wrongFacts(room);
       app.innerHTML = `<h2>📚 錯題複習（越上面越多人需要練習）</h2>
         <div class="row"><button class="white small" id="seat">${showSeat ? '隱藏' : '顯示'}組別與座號</button><button class="white small" id="back">回遊戲室</button></div>
         <div class="card row">${facts.length ? facts.map((f, i) => `<button class="white" data-i="${i}">${f.a} × ${f.b}<div class="hint">${f.n} 次${showSeat ? '<br>' + Object.keys(f.who).filter(k => !/^t\d$/.test(k)).join('、') : ''}</div></button>`).join('') : '<h2>太棒了，沒有錯題！🎉</h2>'}</div><div id="one"></div>`;
       $('#seat').onclick = () => { showSeat = !showSeat; review(); };
-      $('#back').onclick = () => { view = ''; toLobby(); render(); };
+      $('#back').onclick = () => { view = ''; Keypad.hide(); toLobby(); render(); };
       $$('[data-i]').forEach(b => b.onclick = () => practise(facts[+b.dataset.i]));
+      current = null;
+      if (facts.length) Keypad.show(k => current ? current(k) : toast('先點上面的一題'));
     }
     function practise(f) {
-      let step = 0, typed = '';
+      let typed = '';
       const el = $('#one');
       el.innerHTML = `<div class="card col"><div class="question">${f.a} × ${f.b} = <span id="ans">？</span></div>
-        <div class="row"><button class="mint" id="clue">給一個提示</button><span id="say"></span></div><div class="dots"></div>
-        <h2>全班一起說答案，老師按下來</h2><div class="row" style="max-width:520px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="small white" data-k="x">清除</button><button class="pink" data-k="ok">對對看</button></div></div>`;
-      $('#clue', el).onclick = () => {
-        const dots = $('.dots', el);
-        if (step < f.a) { const d = document.createElement('div'); d.innerHTML = '<i></i>'.repeat(f.b); dots.appendChild(d); step++; $('#say', el).textContent = `${step} 排了，每排 ${f.b} 個`; }
-        else $('#say', el).textContent = `一排一排數：${f.b} 個、${f.b} 個……一共幾個？`;
+        <h2>全班一起說答案，老師按下來</h2><div class="row" style="max-width:520px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="small white" data-k="x">清除</button></div></div>`;
+      // 位數輸入夠了就自動檢查
+      let wait = 0;
+      current = k => {
+        clearTimeout(wait);
+        const ans = $('#ans', el), want = String(f.a * f.b);
+        if (ans.dataset.r) { typed = ''; delete ans.dataset.r; ans.className = ''; }
+        typed = k === 'x' ? '' : k === 'back' ? typed.slice(0, -1) : (typed + k).slice(0, 2);
+        ans.textContent = typed || '？';
+        if (typed.length < want.length) return;
+        const ok = +typed === +want; ans.dataset.r = 1; void ans.offsetWidth; ans.className = ok ? 'good pop' : 'bad shake';
+        beep(ok ? 'win' : 'no'); toast(ok ? '答對了！🎉' : '再想一想');
+        if (!ok) wait = setTimeout(() => { typed = ''; delete ans.dataset.r; ans.className = ''; ans.textContent = '？'; }, 1200);
       };
-      $$('[data-k]', el).forEach(b => b.onclick = () => {
-        const k = b.dataset.k;
-        if (k === 'ok') { if (+typed === f.a * f.b) { beep('win'); toast('答對了！🎉'); $('#ans', el).classList.add('pop'); } else { beep('no'); toast('再想一想'); typed = ''; } }
-        else typed = k === 'x' ? '' : (typed + k).slice(0, 2);
-        $('#ans', el).textContent = typed || '？';
-      });
+      $$('[data-k]', el).forEach(b => b.onclick = () => current(b.dataset.k));
       el.scrollIntoView({ behavior: 'smooth' });
     }
     function render() {
@@ -193,7 +198,7 @@ const Teacher = {
       if (!seen) seen = new Set(Object.values(room.teams || {}).flatMap(t => Object.keys(t.wrong || {})));
       if (view === 'review' && m.state !== 'play') return;
       const sig = m.state + m.round;
-      if (view !== sig) { view = sig; ({ lobby, play, result }[m.state])(); }
+      if (view !== sig) { Keypad.hide(); view = sig; ({ lobby, play, result }[m.state])(); }
       if (m.state === 'lobby') teams();
       if (m.state === 'play') { teamPanels($('#panels'), room); scoreArena($('#arena'), room, null); }
     }

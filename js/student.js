@@ -128,7 +128,7 @@ const Student = {
         store.sset(`mp-seat-${rk}`, { round: m.round, i: seatIdx });
         const s = list[seatIdx % list.length];
         const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${s.n} 號`;
-        el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}${racing ? ' 駕駛' : ' 作答'}</div>`;
+        el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}</div>`;
         save({ ...myRun(), driver: { ...l, n: s.n || 0 } });
         el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
         clearTimeout(botTimer);
@@ -186,7 +186,7 @@ const Student = {
         $('.timer').textContent = Math.max(0, Math.min(dur / 1000, Math.ceil((m.startAt + dur - now) / 1000)));
         if (racing && began && now < m.startAt + dur) {
           // 時間到就換下一位駕駛
-          if (slot() !== seatIdx) { seatIdx = slot(); lockUntil = 0; me().run = { ...myRun(), miss: 0, broken: 0 }; showTurn(); const s2 = list[seatIdx % list.length]; toast(`${s2.bot ? '電腦貓' : s2.n + ' 號'} 駕駛！`); beep('item'); }
+          if (slot() !== seatIdx) { seatIdx = slot(); lockUntil = 0; me().run = { ...myRun(), miss: 0, broken: 0 }; showTurn(); const s2 = list[seatIdx % list.length]; toast(`換 ${s2.bot ? '電腦貓' : s2.n + ' 號'}！`); beep('item'); }
           const left = Math.ceil(per - ((now - m.startAt) / 1000) % per), nx = list[(seatIdx + 1) % list.length];
           $('#relay').textContent = left <= 3 && now + left * 1000 < m.startAt + dur ? `再 ${left} 秒換 ${nx.bot ? '電腦貓' : nx.n + ' 號'}！` : '';
         }
