@@ -205,12 +205,15 @@ function iceView(canvas, getRoom, me, lite) {
     if (r.shield) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, ground, w * .85, Math.PI, 0); g.stroke(); text('🛖', W / 2 - w, ground - w * .3, H * .13); }
     if (r.tangled) text('❄️ 被大雪球打到，下一跳停住', W / 2, H * .24, H * .07);
     // 上方：全部組別的進度
-    const bx = W * .06, bw = W * .72, by = H * .12;
+    const u = Math.min(H, W * .65), bx = Math.max(u * .08, W * .06), bw = W * .84 - bx, by = u * .15;
     g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(bx - 8, by - 4, bw + 16, 8);
-    text('🏁', bx + bw + 16, by + 7, H * .08);
-    teamList(room).forEach(([id, o]) => { const dr = driverOf(o, room), im = chibiImg(dr.char, dr.color, 'snow'), s = H * (id === me ? .12 : .09), x = bx + Math.min(1, run(o, room).pos / goal) * bw; if (im.complete) g.drawImage(im, x - s / 2, by - s * .9, s, s * 1.25); if (id === me) text('★', x, by + s * .75, H * .05, '#ffd966'); });
-    text(left > 0 ? `還有 ${Math.ceil(left)} 塊浮冰` : '到達終點！', W * .16, H - 14, Math.max(13, H * .065));
-    if (drv.n) text(`${drv.n} 號`, W - Math.max(34, W * .07), H - 14, Math.max(13, H * .065));
+    text('🏁', bx + bw + u * .07, by + u * .025, u * .08);
+    teamList(room).forEach(([id, o]) => { const dr = driverOf(o, room), im = chibiImg(dr.char, dr.color, 'snow'), s = u * (id === me ? .12 : .09), x = bx + Math.min(1, run(o, room).pos / goal) * bw; if (im.complete) g.drawImage(im, x - s / 2, by - s * .9, s, s * 1.25); if (id === me) text('★', x, by + s * .75, u * .06, '#ffd966'); });
+    // 左下、右下的字靠邊對齊，不會被切掉
+    const fs = Math.max(14, u * .07), msg = left > 0 ? `還有 ${Math.ceil(left)} 塊浮冰` : '到達終點！';
+    g.font = `bold ${fs}px sans-serif`;
+    text(msg, 14 + g.measureText(msg).width / 2, H - 14, fs);
+    if (drv.n) { g.font = `bold ${fs}px sans-serif`; text(`${drv.n} 號`, W - 14 - g.measureText(`${drv.n} 號`).width / 2, H - 14, fs); }
   }
   requestAnimationFrame(frame);
 }

@@ -44,13 +44,14 @@ const Engine = {
         nr.total++;
         const f = newFact(m.cfg); nr.q = `${f.a} × ${f.b}`; nr.ok = ok;
         if (ok) {
-          nr.correct++; nr.score++; nr.streak++; nr.miss = 0;
+          nr.correct++; nr.miss = 0;
+          if (m.game === 'tug') tugAnswer(nr, true); else { nr.score++; nr.streak++; }
           if (nr.tangled) nr.tangled = false; else nr.pos += 1 + (nr.streak % 3 === 0 ? 1 : 0);
           if (hasItems(m.game) && m.mode === 'item') {
             const tier = itemTier(room, id);
             if (nr.streak % tier.every === 0) (useItemOn(room, id, pick(tier.pool), nr) || []).forEach(e => Net.push(`${Engine.base(rk)}/events`, e));
           }
-        } else if (m.game === 'race') slowDown(nr); else nr.streak = 0;
+        } else if (m.game === 'race') slowDown(nr); else if (m.game === 'tug') tugAnswer(nr, false); else nr.streak = 0;
         t.run = nr; Net.set(`${Engine.base(rk)}/teams/${id}/run`, nr);
       });
       const g = m.game;

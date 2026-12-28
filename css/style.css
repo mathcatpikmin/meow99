@@ -149,3 +149,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #padPill{background:var(--yellow);font-size:20px}
 #ans{display:inline-block;min-width:1.4em}
 .question.drill{font-size:clamp(64px,13vmin,150px);line-height:1.2}.chip{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 12px;font-size:24px;text-align:center}
+.puller{display:block;line-height:0}.puller svg,.panel .pc svg{transition:width .25s,height .25s}
+#app .tug{height:220px}.side{align-items:flex-end;gap:2px}
+.side>div{display:flex;flex-direction:column;align-items:center}
+/* 倒數數字縮小留白，遊戲名稱和座號排得進同一行 */
+#app.fit .hud{gap:4px}
+#app.fit .hud .timer{padding:0 6px;border-width:3px;border-radius:12px;font-size:clamp(22px,5.5vmin,36px);line-height:1.3}
+#app.fit .hud .turn{border-width:3px;padding:1px 8px}

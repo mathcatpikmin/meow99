@@ -30,7 +30,10 @@ function teamPanels(el, room) {
   list.forEach(([id, t]) => {
     const p = $(`[data-id="${id}"]`, el), r = run(t, room), d = driverOf(t, room), rank = order.indexOf(id) + 1;
     if (view) $('canvas', p).room = room;
-    else if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
+    else {
+      if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
+      if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
+    }
     const head = `<b class="rk">${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號` : ''}</span>`;
     const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
@@ -57,10 +60,17 @@ function scoreArena(el, room, me) {
     const ids = teamList(room).map(([id]) => id).join();
     if (el.dataset.ids !== ids) {
       el.dataset.ids = ids;
-      const side = s => teamList(room).filter(([id]) => sideOf(id) === s).map(([id, t]) => `<div style="text-align:center">${chibi(t.char, t.color, 70)}<div style="font-size:13px">${id === me ? '★' : ''}${teamName(id)}</div></div>`).join('');
-      el.innerHTML = `<div class="tug"><div class="mid"></div><div class="rope"><span class="flag">🚩</span></div><div class="side" style="left:4%">${side('L')}</div><div class="side" style="right:4%">${side('R')}</div></div>`;
+      const side = s => teamList(room).filter(([id]) => sideOf(id) === s).map(([id, t]) => `<div style="text-align:center"><span class="puller" data-team="${id}">${chibi(t.char, t.color, 70)}</span><div style="font-size:13px">${id === me ? '★' : ''}${teamName(id)}</div></div>`).join('');
+      el.innerHTML = `<div class="tug"><div class="mid"></div><div class="rope"><span class="flag">🚩</span></div><div class="side" style="left:12%">${side('L')}</div><div class="side" style="right:12%">${side('R')}</div></div>`;
     }
-    const shift = Math.max(-1, Math.min(1, tugDiff(room) / TUG_GOAL)) * -el.clientWidth * .2;
+    // 角色大小＝現在的力氣
+    const per = Math.max(1, Math.ceil(teamList(room).length / 2)), base = Math.max(30, Math.min(70, el.clientWidth / (per * 4.6)));
+    $$('.puller', el).forEach(x => {
+      const t = room.teams[x.dataset.team]; if (!t) return;
+      const w = Math.round(base * tugSize(run(t, room))), svg = x.firstElementChild;
+      svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25);
+    });
+    const shift = Math.max(-1, Math.min(1, tugDiff(room) / TUG_GOAL)) * -el.clientWidth * .11;
     $$('.rope,.side', el).forEach(x => x.style.transform = `translateX(${shift}px)`);
     return;
   }

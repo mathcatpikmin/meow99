@@ -33,7 +33,7 @@ const GAMES = {
   boss:    { name: '合力打魔王', icon: '🐲', desc: '全班一起打敗魔王' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
-const DURATION = 60000, GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 6;
+const DURATION = 60000, GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 8;
 const BOSS_SEC = { 2: '簡單（平均 2 秒答對 1 題）', 1: '正常（平均 1 秒答對 1 題）', 0.5: '困難（平均 0.5 秒答對 1 題）' };
 const LEVELS = {
   easy:   { name: '簡單', choices: 3, botMs: 6000, acc: .7 },
@@ -76,6 +76,12 @@ function hitBy(r, type, ice) {
 }
 // 答錯也前進一點，但車速變慢；連錯越多前進越少，亂按不划算
 function slowDown(r) { r.miss = (r.miss || 0) + 1; r.streak = 0; r.pos += [.3, .1][r.miss - 1] || 0; if (r.miss >= 3) { r.broken = Net.now() + 3000; r.miss = 0; } }
+// 拔河的力氣：連續答對變壯（拉得更多），連續答錯變小（會被拉回去）
+function tugAnswer(r, ok) {
+  if (ok) { r.miss = 0; r.streak = (r.streak || 0) + 1; r.score += r.streak >= 5 ? 2 : r.streak >= 3 ? 1.5 : 1; }
+  else { r.streak = 0; r.miss = (r.miss || 0) + 1; if (r.miss >= 2) r.score = Math.max(0, r.score - .5); }
+}
+const tugSize = r => r.miss ? 1 - Math.min(3, r.miss) * .15 : 1 + Math.min(5, r.streak || 0) * .14;
 const isBroken = r => (r.broken || 0) > Net.now();
 const teamIds = cfg => cfg.groups.map((_, i) => 't' + (i + 1));
 const LOOK_KINDS = ['orange', 'shiba', 'rabbit', 'panda', 'penguin', 'hamster'];

@@ -147,13 +147,15 @@ const Student = {
           const r = myRun(), s = list[seatIdx % list.length];
           r.total++; r.ok = ok;
           if (ok) {
-            r.correct++; r.score++; r.streak++; r.miss = 0; beep('ok');
+            r.correct++; beep('ok'); r.miss = 0;
+            if (m.game === 'tug') { tugAnswer(r, true); if (r.streak === 3) toast('💪 變壯了！'); }
+            else { r.score++; r.streak++; }
             if (r.tangled) { r.tangled = false; toast('毛線纏住了，這次車子沒動'); }
             else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; toast('連對 3 題，加速衝刺！'); } }
             if (hasItems(m.game) && m.mode === 'item' && !inv.item) { const tier = itemTier(room, team); if (r.streak % tier.every === 0) giveItem(tier); }
             if (!racing) seatIdx++;
           } else {
-            if (racing) slowDown(r); else r.streak = 0;
+            if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else r.streak = 0;
             if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no'); else if (!racing) seatIdx++;
           }
           save(r);
