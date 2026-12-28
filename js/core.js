@@ -48,6 +48,7 @@ const LEVELS = {
   hard:   { name: '厲害', choices: 4, botMs: 3000, acc: .9 }
 };
 const DEFAULT_CFG = { name: '二年甲班', groups: [[1,2,3,4,5],[6,7,8,9,10],[11,12,13,14,15],[16,17,18,19,20]], tables: [2,3,4,5,6,7,8,9], level: 'normal', bossSec: 1, botTeams: 0, items: true, perSec: 20 };
+const no = n => String(n).padStart(2, '0');   // 座號一律兩位數：01、02…
 const sizeOf = cfg => Math.max(1, ...cfg.groups.map(g => g.length));
 // 全部遊戲都以時間為主：每人一棒（10／20／30 秒），全班同步換人
 const perOf = cfg => (cfg.perSec || 20) * 1000;
@@ -161,7 +162,7 @@ function wrongFacts(room) {
   const map = {};
   Object.entries(room.teams || {}).forEach(([id, t]) => Object.values(t.wrong || {}).forEach(w => {
     const k = `${w.a}x${w.b}`; const e = map[k] = map[k] || { a: w.a, b: w.b, n: 0, who: {} };
-    e.n++; const who = w.s ? `${teamName(id)}${w.s}號` : null; if (who) e.who[who] = (e.who[who] || 0) + 1; e.who[id] = e.who[id] || 0;
+    e.n++; const who = w.s ? `${teamName(id)}${no(w.s)}號` : null; if (who) e.who[who] = (e.who[who] || 0) + 1; e.who[id] = e.who[id] || 0;
   }));
   return Object.values(map).sort((x, y) => y.n - x.n);
 }

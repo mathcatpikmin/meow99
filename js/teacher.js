@@ -23,7 +23,7 @@ const Teacher = {
     let id = Object.keys(classes)[0] || 'c1';
     const draw = () => {
       const c = { ...DEFAULT_CFG, ...(classes[id] || {}) };
-      const groups = c.groups.map(g => g.join(', '));
+      const groups = c.groups.map(g => g.map(no).join(', '));
       app.innerHTML = `<h2>${esc(name)} 的教室</h2>
       <div class="card col">
         <div class="row">班級 <select id="cls">${Object.entries({ [id]: c, ...classes }).map(([k, v]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
@@ -88,7 +88,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=26`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=27`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -127,7 +127,7 @@ const Teacher = {
       }).join('');
       $$('[data-fix]').forEach(b => b.onclick = () => {
         const i = +b.dataset.fix.slice(1) - 1, cfg = room.meta.cfg;
-        const v = prompt(`第 ${i + 1} 組的座號`, cfg.groups[i].join(', '));
+        const v = prompt(`第 ${i + 1} 組的座號`, cfg.groups[i].map(no).join(', '));
         if (v === null) return;
         const list = [...new Set(v.split(/[^0-9]+/).filter(Boolean).map(Number))];
         if (!list.length) return toast('至少 1 個座號');
@@ -208,7 +208,7 @@ const Teacher = {
       const html = Object.entries(q.picks).map(([id, seat]) => {
         const t = (room.teams || {})[id] || {}, l = (t.looks || {})['s' + seat] || { char: t.char || LOOK_KINDS[+id.slice(1) - 1], color: t.color || COLORS[+id.slice(1) - 1] };
         const p = t.quiz && t.quiz.id === q.id ? t.quiz : null;
-        return `<div class="card col lotcard">${chibi(l.char, l.color, 90)}<div>${teamName(id)}</div><div class="seat">${seat} 號</div><div class="${p && p.sec ? 'good' : ''}">${!p ? '準備中' : p.sec ? `✅ ${p.sec} 秒，一次答對 ${p.first} 題` : `作答中 ${p.done} / ${p.total}`}</div></div>`;
+        return `<div class="card col lotcard">${chibi(l.char, l.color, 90)}<div>${teamName(id)}</div><div class="seat">${no(seat)} 號</div><div class="${p && p.sec ? 'good' : ''}">${!p ? '準備中' : p.sec ? `✅ ${p.sec} 秒，一次答對 ${p.first} 題` : `作答中 ${p.done} / ${p.total}`}</div></div>`;
       }).join('');
       if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
     }
@@ -233,7 +233,7 @@ const Teacher = {
       const html = `<div class="nt">${title}</div>` + (last ? '' : teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
         const seats = m.cfg.groups[+id.slice(1) - 1] || [], n = seats[i % sizeOf(m.cfg)];
         const l = (t.looks || {})['s' + n] || { char: t.char, color: t.color };
-        return `<div class="nc">${n ? chibi(l.char, l.color, 70, 'happy', outfitOf(m.game)) : chibi('tabby', '#b28dff', 70)}<div><div>${teamName(id)}</div><b>${n ? n + ' 號' : '電腦貓'}</b></div></div>`;
+        return `<div class="nc">${n ? chibi(l.char, l.color, 70, 'happy', outfitOf(m.game)) : chibi('tabby', '#b28dff', 70)}<div><div>${teamName(id)}</div><b>${n ? no(n) + ' 號' : '電腦貓'}</b></div></div>`;
       }).join(''));
       el.classList.toggle('mini', !big);
       if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; if (big) scrollTo(0, 0); }
@@ -242,7 +242,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v26`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v27`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);

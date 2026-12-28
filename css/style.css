@@ -257,3 +257,6 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #app:not(.fit) .boss img.boss-king{height:clamp(200px,38vh,380px)}
 @media (orientation:landscape){#app.fit .boss img.boss-king{height:clamp(130px,44vh,420px)}}
 .boss img.boss-king.hurt{filter:brightness(2) saturate(.4) drop-shadow(0 0 14px #fff)}
+/* 選組：每組卡片一樣寬 */
+.card.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+.card.groups>button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;margin:0;padding-left:6px;padding-right:6px}

@@ -60,9 +60,9 @@ const Student = {
     };
 
     function chooseGroup() {
-      app.classList.remove('fit'); app.innerHTML = `<h1>你們是第幾組？</h1><div class="card row">${teamIds(room.meta.cfg).map((id, i) => {
+      app.classList.remove('fit'); app.innerHTML = `<h1>你們是第幾組？</h1><div class="card groups">${teamIds(room.meta.cfg).map((id, i) => {
         const t = (room.teams || {})[id], taken = t && !t.bot && t.online !== false && t.char;
-        return `<button class="white" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? '已有平板加入' : '座號 ' + (room.meta.cfg.groups[i] || []).join('、')}</div></button>`;
+        return `<button class="white" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? '已有平板加入' : '座號 ' + (room.meta.cfg.groups[i] || []).map(no).join('、')}</div></button>`;
       }).join('')}</div>`;
       $$('[data-id]').forEach(b => b.onclick = () => {
         const t = (room.teams || {})[b.dataset.id];
@@ -79,11 +79,11 @@ const Student = {
       if (!nums.some(s => s.n === who)) who = nums[0] && nums[0].n;
       const mine = looks['s' + who] || defaultLook(team), left = nums.filter(s => looks['s' + s.n].auto).length;
       app.classList.remove('fit'); app.innerHTML = `<h2>${teamName(team)}：每個人選自己的夥伴</h2><div class="card col">
-        <div class="row">${nums.map(s => { const l = looks['s' + s.n]; return `<button class="pick ${s.n === who ? 'on' : ''}" data-s="${s.n}">${chibi(l.char, l.color, 52)}<div style="font-size:16px">${s.n} 號${l.auto ? '' : ' ✅'}</div></button>`; }).join('')}</div>
-        <h2>👉 ${who} 號同學請選擇喜歡的角色與顏色</h2>
+        <div class="row">${nums.map(s => { const l = looks['s' + s.n]; return `<button class="pick ${s.n === who ? 'on' : ''}" data-s="${s.n}">${chibi(l.char, l.color, 52)}<div style="font-size:16px">${no(s.n)} 號${l.auto ? '' : ' ✅'}</div></button>`; }).join('')}</div>
+        <h2>👉 ${no(who)} 號同學請選擇喜歡的角色與顏色</h2>
         <div class="row">${Object.entries(CHARS).map(([k, c]) => `<button class="pick ${k === mine.char ? 'on' : ''}" data-c="${k}">${chibi(k, mine.color, 44)}<div style="font-size:13px">${c.name}</div></button>`).join('')}</div>
         <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}<button class="mint" id="next">我選好了</button></div>
-        <div>本組座號：${nums.map(s => s.n + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
+        <div>本組座號：${nums.map(s => no(s.n) + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
         ${t && t.wrongSeat ? '<div class="warn">已通知老師修改座號，請稍等。</div>' : ''}
         ${demo ? `<div class="row">道具：<button class="white small ${demoItems ? 'on' : ''}" id="it">${demoItems ? '開啟' : '關閉'}</button></div><div class="row">每人時間：${secButtons()}</div>` : ''}
         <div class="row"><button class="pink" id="ok">座號正確，全組準備好了！</button><button class="white small" id="bad">座號不對，請老師修改</button></div></div>`;
@@ -108,7 +108,7 @@ const Student = {
     }
     function waiting() {
       const t = me(), crew = seats().filter(s => !s.bot);
-      app.classList.remove('fit'); app.innerHTML = `<h1>準備好了！</h1><div class="card col"><div class="row">${crew.map(s => `<div class="bob">${chibi(lookOf(s).char, lookOf(s).color, 90)}<div style="text-align:center">${s.n} 號</div></div>`).join('')}</div>
+      app.classList.remove('fit'); app.innerHTML = `<h1>準備好了！</h1><div class="card col"><div class="row">${crew.map(s => `<div class="bob">${chibi(lookOf(s).char, lookOf(s).color, 90)}<div style="text-align:center">${no(s.n)} 號</div></div>`).join('')}</div>
         <h2>看大螢幕，等老師開始遊戲</h2><button class="white small" id="change">重新選角色</button></div>`;
       $('#change').onclick = () => Net.update(`${base}/teams/${team}`, { ready: false });
     }
@@ -139,7 +139,7 @@ const Student = {
       };
       const showTurn = () => {
         const s = list[seatIdx % list.length];
-        const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${s.n} 號`;
+        const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${no(s.n)} 號`;
         el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}</div>`;
         save({ ...myRun(), driver: { ...l, n: s.n || 0 } });
         el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -193,7 +193,7 @@ const Student = {
       ctl = (Play[m.game])($('#box'), ctx);
       scoreArena($('#arena'), room, team);
       let began = false, shownOver = '';
-      const whoAt = i => { const s = list[i % list.length]; return s.bot ? '電腦貓' : `${s.n} 號`; };
+      const whoAt = i => { const s = list[i % list.length]; return s.bot ? '電腦貓' : `${no(s.n)} 號`; };
       const over = html => { const c = $('#count'); c.style.display = html ? 'flex' : 'none'; if (html !== shownOver) { shownOver = html; c.innerHTML = html; const b = $('#resume', c); if (b) b.onclick = () => resumeGame(base, meta()); } };
       const tick = () => {
         if (game === null || !$('#count') || !room || !room.meta) return;
@@ -230,7 +230,7 @@ const Student = {
       const report = p => Net.set(`${base}/teams/${team}/quiz`, { id: q.id, ...p });
       // 先調整好鍵盤、可以試按，按「開始挑戰」才開始計時
       const pref = { mode: 'tiles', size: 1, ...store.get('mp-keys', {}) };
-      app.innerHTML = `<h1>🎲 ${teamName(team)} ${seat} 號</h1>
+      app.innerHTML = `<h1>🎲 ${teamName(team)} ${no(seat)} 號</h1>
         <div id="prep" class="col"><div class="row">${chibi(l.char, l.color, 56)}<b>抽中了！先調好鍵盤再開始</b></div>
           <div class="row"><button class="white small" data-mode="tiles">🔢 內建數字方塊</button><button class="white small" data-mode="pad">⌨ 浮動鍵盤</button></div>
           <div class="row" id="sizer"><button class="white small" data-size="-">－ 小一點</button><button class="white small" data-size="+">＋ 大一點</button></div>
@@ -257,7 +257,7 @@ const Student = {
       $('#begin').onclick = () => {
         const sig = view;
         $('#prep').remove();
-        app.querySelector('h1').textContent = `⚡ ${teamName(team)} ${seat} 號`;
+        app.querySelector('h1').textContent = `⚡ ${teamName(team)} ${no(seat)} 號`;
         const key = Drill.run(box, shuffle([...q.facts]), { alive: () => view === sig, progress: (done, total) => report({ done, total }), end: (sec, first) => { Keypad.hide(); report({ done: q.facts.length, total: q.facts.length, sec, first }); } });
         if (pref.mode === 'pad') Keypad.show(key, false);
       };
