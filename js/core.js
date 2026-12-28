@@ -30,11 +30,17 @@ const GAMES = {
   penguin: { name: '動物跳浮冰', icon: '🐧', desc: '跳對浮冰，游向魚魚島' },
   balloon: { name: '氣球獵人',   icon: '🎈', desc: '找出答案相同的氣球' },
   cake:    { name: '蛋糕排排站', icon: '🍰', desc: '照訂單框出長方形蛋糕' },
-  boss:    { name: '合力打魔王', icon: '🐲', desc: '全班一起打敗魔王' }
+  boss:    { name: '合力打魔王', icon: '🐲', desc: '連續答對，combo 越高攻擊越強！' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
 const GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 8;
-const BOSS_SEC = { 2: '簡單（平均 2 秒答對 1 題）', 1: '正常（平均 1 秒答對 1 題）', 0.5: '困難（平均 0.5 秒答對 1 題）' };
+const BOSS_SEC = { 2: '簡單（血量較少）', 1: '正常', 0.5: '困難（要靠連擊才打得倒）' };
+// 魔王血量＝遊戲秒數 × 組數 × 係數
+const BOSS_HP = { 2: .25, 1: .4, 0.5: .65 };
+// 連擊倍率：0–9 連擊 1 倍、10–19 兩倍、20–29 三倍……
+const comboMult = streak => Math.floor(streak / 10) + 1;
+const COMBO_FX = [[0, '⭐', '星星彈'], [3, '🔥', '火焰球'], [5, '⚡', '閃電魔法'], [10, '⚔️', '雙倍聖劍'], [20, '🌈', '三倍彩虹光炮'], [30, '☄️', '四倍流星雨'], [40, '🌟', '傳說大絕招']];
+const comboTier = streak => COMBO_FX.reduce((n, x, i) => streak >= x[0] ? i : n, 0);
 const LEVELS = {
   easy:   { name: '簡單', choices: 3, botMs: 6000, acc: .7 },
   normal: { name: '普通', choices: 4, botMs: 4500, acc: .8 },
@@ -143,7 +149,7 @@ function tugDiff(room) {
   const avg = s => { const a = teamList(room).filter(([id]) => sideOf(id) === s); return a.length ? a.reduce((n, [, t]) => n + run(t, room).score, 0) / a.length : 0; };
   return avg('L') - avg('R');
 }
-const bossMax = room => Math.round(durOf(room.meta) / 1000 / room.meta.cfg.bossSec);
+const bossMax = room => Math.max(10, Math.round(durOf(room.meta) / 1000 * Math.max(1, teamList(room).length) * (BOSS_HP[room.meta.cfg.bossSec] || .4)));
 const bossDmg = room => teamList(room).reduce((n, [, t]) => n + run(t, room).score, 0);
 function ranking(room) {
   const g = room.meta.game;

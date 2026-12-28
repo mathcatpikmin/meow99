@@ -34,7 +34,7 @@ function teamPanels(el, room) {
       if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
       if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
     }
-    const head = `<b class="rk">${room.meta.game === 'cake' ? `🍰 ${r.score} 層` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號` : ''}</span>`;
+    const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${d.n} 號` : ''}</span>`;
     const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
     if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;
@@ -59,6 +59,48 @@ function cakeTowers(el, room, me) {
     $('.top', stack).style.bottom = n * step + '%';
     $('.num', col).textContent = `🍰 ${n} 層`;
   });
+}
+// 打魔王：每組的 combo 越高，角色光芒越強、丟出的魔法越多越大
+function bossArena(el, room, me) {
+  const list = teamList(room), ids = 'boss' + list.map(([id]) => id).join(), max = bossMax(room), dmg = Math.min(max, bossDmg(room));
+  if (el.dataset.ids !== ids) {
+    el.dataset.ids = ids; el.dataset.dmg = dmg; el.className = 'arena';
+    el.innerHTML = `<div class="boss"><div class="hp"><i></i><span></span></div><div class="combo"></div><div class="dr">${dragon(false)}</div><div class="heroes">${list.map(([id, t]) => `<div class="hero ${id === me ? 'me' : ''}" data-id="${id}" data-score="${run(t, room).score}" data-streak="${run(t, room).streak}"><span class="face">${chibi(t.char, t.color, 46)}</span><b></b></div>`).join('')}</div></div>`;
+  }
+  const boss = $('.boss', el);
+  $('.hp i', el).style.width = (100 - dmg / max * 100) + '%';
+  $('.hp span', el).textContent = dmg >= max ? '🎉 魔王被打敗了！' : `魔王血量 ${max - dmg} / ${max}`;
+  list.forEach(([id, t]) => {
+    const hero = $(`.hero[data-id="${id}"]`, el), r = run(t, room), tier = comboTier(r.streak), mult = comboMult(r.streak);
+    hero.className = `hero a${tier} ${id === me ? 'me' : ''}`;
+    $('b', hero).textContent = r.streak >= 2 ? `${r.streak} 連擊${mult > 1 ? ' ×' + mult : ''}` : '';
+    const gained = r.score - +hero.dataset.score;
+    if (gained > 0) bossAttack(boss, hero, tier, gained);
+    hero.dataset.score = r.score;
+    if (id === me) {
+      const big = $('.combo', el), html = r.streak >= 2 ? `<strong>${r.streak}</strong> COMBO<small>${COMBO_FX[tier][1]} ${COMBO_FX[tier][2]}${mult > 1 ? `　攻擊 ×${mult}` : ''}</small>` : '';
+      if (big.dataset.html !== html) { big.dataset.html = html; big.innerHTML = html; big.className = `combo c${tier}`; void big.offsetWidth; big.classList.add('pop'); }
+    }
+  });
+  if (dmg > +el.dataset.dmg) {
+    const dr = $('.dr', el); dr.innerHTML = dragon(true);
+    clearTimeout(dr.back); dr.back = setTimeout(() => dr.innerHTML = dragon(false), 350);
+  }
+  el.dataset.dmg = dmg;
+}
+function bossAttack(boss, hero, tier, power) {
+  const b = boss.getBoundingClientRect(), h = hero.getBoundingClientRect(), d = $('.dr', boss).getBoundingClientRect();
+  if (!b.width || !boss.animate) return;
+  const icon = COMBO_FX[tier][1], from = { x: h.left - b.left + h.width / 2, y: h.top - b.top }, to = { x: d.left - b.left + d.width / 2, y: d.top - b.top + d.height / 2 };
+  const fly = (dx, dy, size, delay) => {
+    const z = document.createElement('span'); z.className = 'shot'; z.textContent = icon; z.style.fontSize = size + 'px'; boss.appendChild(z);
+    z.animate([{ left: from.x + 'px', top: from.y + 'px', transform: 'translate(-50%,-50%) scale(.6)', opacity: 1 }, { left: to.x + dx + 'px', top: to.y + dy + 'px', transform: `translate(-50%,-50%) scale(${1.1 + tier * .12}) rotate(${tier * 60}deg)`, opacity: .9 }], { duration: 420, delay, easing: 'ease-in', fill: 'backwards' }).onfinish = () => { z.textContent = '💥'; setTimeout(() => z.remove(), 180); };
+  };
+  const n = [1, 2, 3, 5, 7, 9, 12][tier];
+  for (let i = 0; i < n; i++) fly(i ? (Math.random() - .5) * d.width : 0, i ? (Math.random() - .5) * d.height : 0, 24 + tier * 6, i * 45);
+  const num = document.createElement('span'); num.className = 'dmgnum'; num.textContent = '-' + power; num.style.left = to.x + (Math.random() - .5) * 90 + 'px'; num.style.top = to.y + 'px'; num.style.fontSize = 26 + tier * 6 + 'px';
+  boss.appendChild(num); setTimeout(() => num.remove(), 900);
+  if (tier >= 3) { boss.classList.remove('flash'); void boss.offsetWidth; boss.classList.add('flash'); }
 }
 function scoreArena(el, room, me) {
   const g = room.meta.game;
@@ -94,18 +136,7 @@ function scoreArena(el, room, me) {
     $$('.rope,.side', el).forEach(x => x.style.transform = `translateX(${shift}px)`);
     return;
   }
-  if (g === 'boss') {
-    const max = bossMax(room), dmg = Math.min(max, bossDmg(room));
-    if (el.dataset.ids !== 'boss') { el.dataset.ids = 'boss'; el.innerHTML = `<div class="boss"><div class="hp"><i></i><span></span></div><div class="dr"></div><div class="row">${teamList(room).map(([, t]) => chibi(t.char, t.color, 46)).join('')}</div></div>`; el.dataset.dmg = -1; }
-    $('.hp i', el).style.width = (100 - dmg / max * 100) + '%';
-    $('.hp span', el).textContent = `魔王血量 ${max - dmg} / ${max}`;
-    if (+el.dataset.dmg !== dmg) {
-      const hit = +el.dataset.dmg >= 0; el.dataset.dmg = dmg;
-      $('.dr', el).innerHTML = dragon(hit);
-      if (hit) { const z = document.createElement('span'); z.className = 'zap'; z.textContent = pick(['✨', '⚡', '🔥', '⭐']); $('.boss', el).appendChild(z); setTimeout(() => z.remove(), 500); setTimeout(() => $('.dr', el) && ($('.dr', el).innerHTML = dragon(false)), 350); }
-    }
-    return;
-  }
+  if (g === 'boss') return bossArena(el, room, me);
   if (g === 'cake') { el.className = 'arena cakes'; return cakeTowers(el, room, me); }
   // 氣球：分數排行
   el.className = 'arena';

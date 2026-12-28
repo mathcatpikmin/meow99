@@ -51,7 +51,7 @@ const Engine = {
         const f = newFact(m.cfg); nr.q = `${f.a} × ${f.b}`; nr.ok = ok;
         if (ok) {
           nr.correct++; nr.miss = 0;
-          if (m.game === 'tug') tugAnswer(nr, true); else { nr.score++; nr.streak++; }
+          if (m.game === 'tug') tugAnswer(nr, true); else { nr.streak++; nr.score += m.game === 'boss' ? comboMult(nr.streak) : 1; nr.best = Math.max(nr.best || 0, nr.streak); }
           if (nr.tangled) nr.tangled = false; else nr.pos += 1 + (nr.streak % 3 === 0 ? 1 : 0);
           if (hasItems(m.game) && m.mode === 'item') {
             const tier = itemTier(room, id);
