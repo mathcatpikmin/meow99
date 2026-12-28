@@ -146,6 +146,10 @@ function circuitView(el, room, me) {
   tick();
 }
 
+// 平板上正在作答的三塊數字浮冰（由 Play.penguin 設定）
+let IceChoice = null;
+// 三塊浮冰在畫面上的位置
+const floeSpots = (W, H) => [.19, .5, .81].map(k => ({ x: W * k, y: H * .44, rx: Math.min(W * .14, H * .2) }));
 // 動物跳浮冰：第一人稱（看著自己的夥伴一塊一塊往前跳）
 function iceView(canvas, getRoom, me, lite) {
   const g = canvas.getContext('2d');
@@ -155,6 +159,47 @@ function iceView(canvas, getRoom, me, lite) {
     g.fillStyle = color || '#fff'; g.strokeStyle = '#7ab8d8'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rx, rx * .3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
   };
   const text = (s, x, y, size, fill) => { g.font = `bold ${size}px sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, size * .18); g.strokeStyle = '#5a3b2e'; g.strokeText(s, x, y); g.fillStyle = fill || '#fff'; g.fillText(s, x, y); };
+  if (!lite) {
+    canvas.style.touchAction = 'manipulation'; canvas.style.cursor = 'pointer';
+    canvas.onpointerdown = e => {
+      const c = IceChoice; if (!c) return;
+      const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+      const i = floeSpots(box.width, box.height).findIndex(s => Math.abs(x - s.x) < s.rx * 1.12 && Math.abs(y - s.y) < s.rx * .85);
+      if (i >= 0) c.pick(i);
+    };
+  }
+  // 選浮冰：答對跳過去；答錯浮冰裂開、掉進海裡，再游回原地
+  function drawChoose(c, W, H, drv, now) {
+    const spots = floeSpots(W, H), home = { x: W / 2, y: H * .84 }, w = Math.min(H * .27, W * .34), j = c.jump;
+    const p = j ? (now - j.t0) / (j.ok ? 450 : 1400) : 1;
+    spots.forEach((s, i) => {
+      const cracking = j && !j.ok && j.i === i && p < 1;
+      if (c.broken.includes(i) && !cracking) { text('〰️', s.x, s.y + 8, s.rx * .5); return; }
+      if (cracking && p > .28) {   // 裂成兩半往下沉
+        const k = Math.min(1, (p - .28) / .45);
+        g.globalAlpha = 1 - k;
+        for (const side of [-1, 1]) floe(s.x + side * s.rx * (.45 + k * .35), s.y + k * H * .08, s.rx * .5);
+        g.globalAlpha = 1;
+      } else { floe(s.x, s.y, s.rx); g.font = `bold ${s.rx * .62}px sans-serif`; g.textAlign = 'center'; g.fillStyle = '#3f2a24'; g.fillText(c.vals[i], s.x, s.y + s.rx * .2); }
+    });
+    floe(home.x, home.y + H * .02, w * .8);
+    let x = home.x, y = home.y, look = drv, scale = 1, cold = false;
+    if (j && p < 1) {
+      const s = spots[j.i]; look = j.look;
+      const arc = (a, b, k) => { x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k - Math.sin(Math.PI * k) * H * .2; };
+      if (j.ok) { arc(home, s, p); scale = 1 - p * .35; }
+      else if (p < .28) { arc(home, s, p / .28); scale = 1 - p; }
+      else if (p < .72) { const k = (p - .28) / .44; x = s.x + Math.sin(now / 30) * 5; y = s.y + Math.min(1, k * 2) * H * .09; scale = .72; cold = true; }
+      else { arc({ x: s.x, y: s.y + H * .09 }, home, (p - .72) / .28); scale = .72 + (p - .72); }
+    }
+    const img = chibiImg(look.char, look.color, 'snow'), cw = w * scale, ch = cw * 1.25;
+    if (img.complete) {
+      if (cold) { g.save(); g.beginPath(); g.rect(x - cw, y - ch * 1.6, cw * 2, ch * 1.6 - ch * .42); g.clip(); }   // 半身泡在海裡
+      g.drawImage(img, x - cw / 2, y - ch * .94 + (j && p < 1 ? 0 : Math.sin(now / 250) * 2), cw, ch);
+      if (cold) g.restore();
+    }
+    if (cold) { g.font = `${H * .09}px sans-serif`; g.textAlign = 'center'; for (let k = 0; k < 7; k++) g.fillText('💧', x + Math.cos(k * .9) * cw * .8, y - ch * .4 - Math.abs(Math.sin(k * 1.7)) * H * .08); g.fillText('🥶', x, y - ch); text('撲通！好冷～', W / 2, H * .66, H * .085); }
+  }
   function frame(now) {
     if (!canvas.isConnected) return;
     requestAnimationFrame(frame);
@@ -166,6 +211,8 @@ function iceView(canvas, getRoom, me, lite) {
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const t = room.teams[me], r = run(t, room), drv = driverOf(t, room), goal = GOAL.penguin;
+    const choosing = !lite && IceChoice;
+    if (choosing) shown = r.pos;
     if (shown === null || r.pos < shown) shown = r.pos;
     const gap = r.pos - shown; if (gap > 0) shown += Math.min(gap, dt * Math.max(1.8, gap * 2.5));
     if (total !== null && r.total > total && r.ok === false) splash = now + 700;
@@ -177,8 +224,9 @@ function iceView(canvas, getRoom, me, lite) {
     g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2;
     for (let k = 0; k < 22; k++) { const u = ((k * .137 - shown * .23) % 1 + 1) % 1, y = hor + (H - hor) * u * u, x = (k * 263 % 997) / 997 * W + Math.sin(now / 600 + k) * 8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14 * u + 4, y - 6 * u - 2, x + 28 * u + 8, y); g.stroke(); }
     const at = d => { const s = 1 / (1 + Math.max(-.3, d) * .6); return { s, y: hor + (ground - hor) * s }; };
-    // 終點冰島
     const left = goal - shown;
+    if (!choosing) {
+    // 終點冰島
     if (left < 8) { const p = at(left); floe(W / 2, p.y - p.s * H * .03, W * .42 * p.s); g.fillStyle = '#5a3b2e'; g.fillRect(W / 2 + W * .16 * p.s, p.y - H * .42 * p.s, Math.max(2, 5 * p.s), H * .4 * p.s); g.fillStyle = '#ff5d6c'; g.beginPath(); g.moveTo(W / 2 + W * .16 * p.s, p.y - H * .42 * p.s); g.lineTo(W / 2 + W * .3 * p.s, p.y - H * .36 * p.s); g.lineTo(W / 2 + W * .16 * p.s, p.y - H * .3 * p.s); g.fill(); text('終點', W / 2, p.y - H * .44 * p.s, Math.max(10, H * .11 * p.s), '#ffd966'); }
     // 其他組：在左右兩邊的水道
     const mine = +me.slice(1);
@@ -204,6 +252,11 @@ function iceView(canvas, getRoom, me, lite) {
     else if (gap > .02) text(gap > 1.2 ? '大跳躍！' : '跳！', W / 2 + w, ground - hop - w * .6, H * .09, '#ffd966');
     if (r.shield) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, ground, w * .85, Math.PI, 0); g.stroke(); text('🛖', W / 2 - w, ground - w * .3, H * .13); }
     if (r.tangled) text('❄️ 被大雪球打到，下一跳停住', W / 2, H * .24, H * .07);
+    } else {
+      drawChoose(IceChoice, W, H, drv, now);
+      if (r.shield) text('🛖', W * .2, H * .8, H * .1);
+      if (r.tangled) text('❄️ 被大雪球打到，下一跳停住', W / 2, H * .25, H * .05);
+    }
     // 上方：全部組別的進度
     const u = Math.min(H, W * .65), bx = Math.max(u * .08, W * .06), bw = W * .84 - bx, by = u * .15;
     g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(bx - 8, by - 4, bw + 16, 8);

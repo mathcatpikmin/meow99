@@ -92,6 +92,25 @@ function scoreArena(el, room, me) {
 }
 
 const Play = {
+  penguin(box, ctx) {   // 三塊數字浮冰，直接點浮冰跳過去
+    let f;
+    const next = () => {
+      f = ctx.ask(newFact(ctx.cfg, f));
+      box.innerHTML = `<div class="question">${f.a} × ${f.b} = ？</div>`;
+      IceChoice = { vals: choicesFor(f, 3), broken: [], jump: null, pick: i => jump(i) };
+    };
+    const jump = (i, byBot) => {
+      const c = IceChoice;
+      if (!c || c.broken.includes(i) || (!byBot && ctx.locked())) return;
+      const ok = c.vals[i] === f.a * f.b, t = ctx.room().teams[ctx.me], d = driverOf(t, ctx.room());
+      c.jump = { i, ok, t0: performance.now(), look: { char: d.char, color: d.color } };
+      if (!ok) c.broken.push(i);
+      ctx.answer(ok, f, byBot);
+      if (ok) ctx.after(next, 500); else ctx.after(() => {}, 1400);
+    };
+    next();
+    return { bot() { const c = IceChoice; if (!c) return; const right = c.vals.indexOf(f.a * f.b); jump(Math.random() < .8 ? right : [0, 1, 2].find(i => i !== right && !c.broken.includes(i)) ?? right, true); } };
+  },
   quiz(box, ctx) {   // 賽車、拔河、企鵝、魔王：選答案
     let f;
     const next = () => {
@@ -158,4 +177,4 @@ const Play = {
     return { bot() { ctx.answer(Math.random() < .8, f, true); next(); } };
   }
 };
-['race', 'tug', 'penguin', 'boss'].forEach(g => Play[g] = Play.quiz);
+['race', 'tug', 'boss'].forEach(g => Play[g] = Play.quiz);

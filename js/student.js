@@ -117,7 +117,7 @@ const Student = {
       let botTimer;
       const slot = () => Math.max(0, Math.floor((Net.now() - m.startAt) / 1000 / per));
       const saved = store.sget(`mp-seat-${rk}`); seatIdx = racing ? slot() : saved && saved.round === m.round ? saved.i : 0;
-      app.classList.toggle('fit', true);
+      app.classList.toggle('fit', true); app.classList.toggle('ice', m.game === 'penguin'); IceChoice = null;
       app.innerHTML = `<div class="hud"><div class="timer">60</div><div style="font-size:20px">${GAMES[m.game].icon} ${GAMES[m.game].name}</div><div class="turn"></div></div>
         <div class="relay" id="relay"></div><div class="arena" id="arena"></div><div class="row" id="items"></div><div class="card" id="box"></div><div class="over" id="count"></div>`;
       const list = seats();
@@ -135,7 +135,7 @@ const Student = {
         if (s.bot) { botTimer = setTimeout(() => { if (ctl && list[seatIdx % list.length].bot) ctl.bot(); }, racing ? LEVELS[m.cfg.level].botMs * .4 : Math.min(LEVELS[m.cfg.level].botMs, 2200)); timers.push(botTimer); }
       };
       const ctx = {
-        cfg: m.cfg,
+        cfg: m.cfg, room: () => room, me: team,
         ask: f => { save({ ...myRun(), q: f.text || `${f.a} × ${f.b}` }); return f; },
         pause: racing ? 1500 : 2000, gapMs: racing ? 200 : 450,
         broken: () => isBroken(run(me(), room)),
