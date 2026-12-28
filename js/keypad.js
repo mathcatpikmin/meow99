@@ -37,7 +37,9 @@ const Keypad = (() => {
     addEventListener('resize', () => { if (box.isConnected && handler) place(); });
   }
   return {
-    show(fn, folded) { handler = fn; if (!box) build(); if (folded) open = false; toggle(open); },
+    show(fn, folded) { handler = fn; if (!box) build(); if (folded !== undefined) open = !folded; toggle(open); },
+    // 放在指定高度、置中（不蓋住題目）
+    dock(y) { if (!box) return; pos = { x: (innerWidth - safe() - box.offsetWidth * z) / 2, y }; place(); },
     hide() { handler = null; if (box) { box.style.display = 'none'; pill.style.display = 'none'; } }
   };
 })();

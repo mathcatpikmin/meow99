@@ -4,7 +4,7 @@ const Drill = {
     const queue = [...facts], start = Date.now(), missed = new Set();
     let f, typed = '', done = 0, busy = false, key = null;
     el.innerHTML = `<div class="card col"><div class="row"><span id="prog"></span><span id="sec"></span></div><div class="question drill"></div>
-      <div class="row" style="max-width:640px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="white" data-k="x">清除</button></div></div>`;
+      <div class="row tiles" style="max-width:640px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="white" data-k="x">清除</button></div></div>`;
     const ok_ = () => el.isConnected && alive();
     const clock = setInterval(() => { if (!ok_() || !$('#sec', el)) return clearInterval(clock); $('#sec', el).textContent = `⏱ ${Math.floor((Date.now() - start) / 1000)} 秒`; }, 200);
     const next = () => {

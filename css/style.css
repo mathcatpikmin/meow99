@@ -171,7 +171,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #draw{font-size:30px;padding:10px 40px}
 .lotcard{margin:6px;min-width:150px;font-size:22px}.lotcard .seat{font-size:48px;color:#ff6f91;line-height:1.1}
 #lotbox{width:100%;max-width:760px;margin:0 auto}
-#lotbox [data-k]{font-size:clamp(28px,6vmin,48px);min-width:clamp(60px,13vmin,100px);padding:8px 0;margin:4px}
+#lotbox [data-k]{font-size:calc(clamp(28px,6vmin,48px) * var(--k,1));min-width:calc(clamp(60px,13vmin,100px) * var(--k,1));padding:calc(8px * var(--k,1)) 0;margin:4px}
 #lotbox #prog,#lotbox #sec{font-size:22px}
 /* 掃描進入 */
 #scan{font-size:30px;padding:14px 34px}
@@ -202,3 +202,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #app:not(.fit) .cakes .towers{height:46vh;min-height:260px}
 #app:not(.fit) .tower{max-width:170px}
 .card[hidden]{display:none}
+#lotbox.nopad .tiles{display:none}
+#prep[hidden],#sizer[hidden],#padHint[hidden]{display:none}
+/* 抽籤挑戰：題目排一行，內建方塊排成三欄像計算機 */
+#lotbox .question.drill{white-space:nowrap;font-size:clamp(40px,11vmin,130px);letter-spacing:2px}
+#lotbox .tiles{display:grid;grid-template-columns:repeat(3,auto);justify-content:center}
+#lotbox.nopad .tiles{display:none}

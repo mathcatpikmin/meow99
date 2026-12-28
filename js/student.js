@@ -224,13 +224,40 @@ const Student = {
       if (!seat) { app.innerHTML = '<h1>看大螢幕，幫同學加油！</h1>'; return; }
       const l = (t.looks || {})['s' + seat] || { char: t.char, color: t.color };
       const report = p => Net.set(`${base}/teams/${team}/quiz`, { id: q.id, ...p });
-      app.innerHTML = `<h1>🎲 抽中了！</h1><div id="lotbox"><div class="card col"><div class="bob">${chibi(l.char, l.color, 140)}</div><div class="question drill">${seat} 號</div><h2>${teamName(team)} ${seat} 號同學，準備快問快答！</h2><button class="pink" id="begin">開始</button></div></div>`;
+      // 先調整好鍵盤、可以試按，按「開始挑戰」才開始計時
+      const pref = { mode: 'tiles', size: 1, ...store.get('mp-keys', {}) };
+      app.innerHTML = `<h1>🎲 ${teamName(team)} ${seat} 號</h1>
+        <div id="prep" class="col"><div class="row">${chibi(l.char, l.color, 56)}<b>抽中了！先調好鍵盤再開始</b></div>
+          <div class="row"><button class="white small" data-mode="tiles">🔢 內建數字方塊</button><button class="white small" data-mode="pad">⌨ 浮動鍵盤</button></div>
+          <div class="row" id="sizer"><button class="white small" data-size="-">－ 小一點</button><button class="white small" data-size="+">＋ 大一點</button></div>
+          <div class="hint" id="padHint">拖黃色標題列可移動，－＋或右下角可縮放</div>
+          <button class="pink" id="begin">調好了，開始挑戰！</button></div>
+        <div id="lotbox"><div class="card col"><div class="row"><span id="prog">試按看看</span></div><div class="question drill">？ × ？ = <span id="ans">？</span></div>
+          <div class="row tiles" style="max-width:640px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="white" data-k="x">清除</button></div></div></div>`;
+      const box = $('#lotbox');
+      let typed = '', docked = false;
+      const trial = k => { typed = k === 'x' ? '' : k === 'back' ? typed.slice(0, -1) : (typed.length > 1 ? '' : typed) + k; const a = $('#ans', box); if (a) a.textContent = typed || '？'; };
+      const apply = () => {
+        const pad = pref.mode === 'pad';
+        store.set('mp-keys', pref);
+        box.classList.toggle('nopad', pad); box.style.setProperty('--k', pref.size);
+        $$('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === pref.mode));
+        $('#sizer').hidden = pad; $('#padHint').hidden = !pad;
+        if (!pad) return Keypad.hide();
+        Keypad.show(trial, false);
+        if (!docked) { docked = true; Keypad.dock($('.question', box).getBoundingClientRect().bottom + 8); }
+      };
+      $$('[data-mode]').forEach(x => x.onclick = () => { pref.mode = x.dataset.mode; apply(); });
+      $$('[data-size]').forEach(x => x.onclick = () => { pref.size = Math.max(.7, Math.min(1.6, +(pref.size + (x.dataset.size === '+' ? .15 : -.15)).toFixed(2))); apply(); });
+      $$('[data-k]', box).forEach(x => x.onclick = () => trial(x.dataset.k));
       $('#begin').onclick = () => {
-        const sig = view, box = $('#lotbox');
+        const sig = view;
+        $('#prep').remove();
         app.querySelector('h1').textContent = `⚡ ${teamName(team)} ${seat} 號`;
         const key = Drill.run(box, shuffle([...q.facts]), { alive: () => view === sig, progress: (done, total) => report({ done, total }), end: (sec, first) => { Keypad.hide(); report({ done: q.facts.length, total: q.facts.length, sec, first }); } });
-        Keypad.show(key, true);
+        if (pref.mode === 'pad') Keypad.show(key, false);
       };
+      apply();
     }
     function onEvents() {
       Object.entries(room.events || {}).forEach(([k, e]) => {
