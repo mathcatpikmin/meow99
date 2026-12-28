@@ -249,3 +249,11 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
   .boss .combo{font-size:15px;max-width:34%}.boss .combo small{font-size:13px}
 }
 #app:not(.fit) .boss svg.bob.boss-king{width:clamp(200px,38vh,380px)}
+/* 第 2、3 關 */
+.boss.stage1{background-image:url(../img/bg2.jpg?v=26)}
+.boss.stage2{background-image:url(../img/bg3.jpg?v=26)}
+.boss img.boss-king{display:block;width:auto!important;max-width:80%;height:clamp(150px,27vh,300px);object-fit:contain;margin:0 auto;filter:drop-shadow(0 6px 10px #000a)}
+#app.fit .boss img.boss-king{height:clamp(130px,24vh,260px)}
+#app:not(.fit) .boss img.boss-king{height:clamp(200px,38vh,380px)}
+@media (orientation:landscape){#app.fit .boss img.boss-king{height:clamp(130px,44vh,420px)}}
+.boss img.boss-king.hurt{filter:brightness(2) saturate(.4) drop-shadow(0 0 14px #fff)}

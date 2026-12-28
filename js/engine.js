@@ -15,6 +15,7 @@ const Engine = {
     bots.forEach((id, i) => up[`teams/${id}`] = Engine.botTeam(i));
     up.events = null;
     up['meta/state'] = 'play'; up['meta/game'] = game; up['meta/mode'] = mode || 'normal';
+    if (game === 'boss') { up['meta/stage'] = (room.meta.bossCount || 0) % 3; up['meta/bossCount'] = (room.meta.bossCount || 0) + 1; }   // 三關輪流挑戰
     up['meta/round'] = round; up['meta/startAt'] = Net.now() + 4000;
     up['meta/turn'] = 0; up['meta/left'] = perOf(room.meta.cfg); up['meta/paused'] = null;
     await Net.update(Engine.base(rk), up);

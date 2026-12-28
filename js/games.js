@@ -62,14 +62,14 @@ function cakeTowers(el, room, me) {
 }
 // 打魔王：每組的 combo 越高，角色光芒越強、丟出的魔法越多越大
 function bossArena(el, room, me) {
-  const list = teamList(room), ids = 'boss' + list.map(([id]) => id).join(), max = bossMax(room), dmg = Math.min(max, bossDmg(room));
+  const list = teamList(room), stage = room.meta.stage || 0, S = BOSS_STAGES[stage], look = hurt => S.img ? `<img class="bob boss-king boss-img ${hurt ? 'hurt' : ''}" src="${S.img}?v=26" alt="${S.name}">` : dragon(hurt), ids = 'boss' + stage + list.map(([id]) => id).join(), max = bossMax(room), dmg = Math.min(max, bossDmg(room));
   if (el.dataset.ids !== ids) {
     el.dataset.ids = ids; el.dataset.dmg = dmg; el.className = 'arena';
-    el.innerHTML = `<div class="boss"><div class="hp"><i></i><span></span></div><div class="combo"></div><div class="dr">${dragon(false)}</div><div class="heroes">${list.map(([id, t]) => `<div class="hero ${id === me ? 'me' : ''}" data-id="${id}" data-score="${run(t, room).score}" data-streak="${run(t, room).streak}"><span class="face">${chibi(t.char, t.color, 46)}</span><b></b></div>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="boss stage${stage}"><div class="hp"><i></i><span></span></div><div class="combo"></div><div class="dr">${look(false)}</div><div class="heroes">${list.map(([id, t]) => `<div class="hero ${id === me ? 'me' : ''}" data-id="${id}" data-score="${run(t, room).score}" data-streak="${run(t, room).streak}"><span class="face">${chibi(t.char, t.color, 46)}</span><b></b></div>`).join('')}</div></div>`;
   }
   const boss = $('.boss', el);
   $('.hp i', el).style.width = (100 - dmg / max * 100) + '%';
-  $('.hp span', el).textContent = dmg >= max ? '🎉 魔王被打敗了！' : `魔王血量 ${max - dmg} / ${max}`;
+  $('.hp span', el).textContent = dmg >= max ? '🎉 魔王被打敗了！' : `第 ${stage + 1} 關 ${S.name}　血量 ${max - dmg} / ${max}`;
   list.forEach(([id, t]) => {
     const hero = $(`.hero[data-id="${id}"]`, el), r = run(t, room), tier = comboTier(r.streak), mult = comboMult(r.streak);
     hero.className = `hero a${tier} ${id === me ? 'me' : ''}`;
@@ -83,8 +83,8 @@ function bossArena(el, room, me) {
     }
   });
   if (dmg > +el.dataset.dmg) {
-    const dr = $('.dr', el); dr.innerHTML = dragon(true);
-    clearTimeout(dr.back); dr.back = setTimeout(() => dr.innerHTML = dragon(false), 350);
+    const dr = $('.dr', el); dr.innerHTML = look(true);
+    clearTimeout(dr.back); dr.back = setTimeout(() => dr.innerHTML = look(false), 350);
   }
   el.dataset.dmg = dmg;
 }

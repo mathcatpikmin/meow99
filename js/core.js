@@ -38,6 +38,7 @@ const BOSS_SEC = { 2: '簡單（血量較少）', 1: '正常', 0.5: '困難（�
 // 魔王血量＝遊戲秒數 × 組數 × 係數
 const BOSS_HP = { 2: .25, 1: .4, 0.5: .65 };
 // 連擊倍率：0–9 連擊 1 倍、10–19 兩倍、20–29 三倍……
+const BOSS_STAGES = [{ name: '數學魔王' }, { name: '火焰乘法龍王', img: 'img/boss2.webp' }, { name: '星際機甲魔王', img: 'img/boss3.webp' }];
 const comboMult = streak => Math.floor(streak / 10) + 1;
 const COMBO_FX = [[0, '⭐', '星星彈'], [3, '🔥', '火焰球'], [5, '⚡', '閃電魔法'], [10, '⚔️', '雙倍聖劍'], [20, '🌈', '三倍彩虹光炮'], [30, '☄️', '四倍流星雨'], [40, '🌟', '傳說大絕招']];
 const comboTier = streak => COMBO_FX.reduce((n, x, i) => streak >= x[0] ? i : n, 0);
