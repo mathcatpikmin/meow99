@@ -159,38 +159,56 @@ const Teacher = {
         Net.push(`teachers/${uid}/history`, { at: Net.now(), cls: m.cfg.name, game: GAMES[m.game].name, wrong: Object.values(all).sort((a, b) => b.n - a.n) });
       }
     }
-    let current = null;   // 目前練習那一題的按鍵處理
+    let current = null, drillId = 0;   // 目前這一輪的按鍵處理
     function review() {
       const facts = wrongFacts(room);
-      app.innerHTML = `<h2>📚 錯題複習（越上面越多人需要練習）</h2>
-        <div class="row"><button class="white small" id="seat">${showSeat ? '隱藏' : '顯示'}組別與座號</button><button class="white small" id="back">回遊戲室</button></div>
-        <div class="card row">${facts.length ? facts.map((f, i) => `<button class="white" data-i="${i}">${f.a} × ${f.b}<div class="hint">${f.n} 次${showSeat ? '<br>' + Object.keys(f.who).filter(k => !/^t\d$/.test(k)).join('、') : ''}</div></button>`).join('') : '<h2>太棒了，沒有錯題！🎉</h2>'}</div><div id="one"></div>`;
+      app.innerHTML = `<h2>⚡ 錯題快問快答</h2>
+        <div class="row"><button class="white small" id="seat">${showSeat ? '隱藏' : '顯示'}錯題清單</button><button class="white small" id="back">回遊戲室</button></div>
+        ${showSeat ? `<div class="card row">${facts.map(f => `<div class="chip">${f.a} × ${f.b}<div class="hint">${f.n} 次<br>${Object.keys(f.who).filter(k => !/^t\d$/.test(k)).join('、')}</div></div>`).join('')}</div>` : ''}
+        <div id="one"></div>`;
       $('#seat').onclick = () => { showSeat = !showSeat; review(); };
-      $('#back').onclick = () => { view = ''; Keypad.hide(); toLobby(); render(); };
-      $$('[data-i]').forEach(b => b.onclick = () => practise(facts[+b.dataset.i]));
-      current = null;
-      if (facts.length) Keypad.show(k => current ? current(k) : toast('先點上面的一題'));
+      $('#back').onclick = () => { view = ''; drillId++; Keypad.hide(); toLobby(); render(); };
+      current = null; drillId++;
+      if (!facts.length) return $('#one').innerHTML = '<div class="card col"><h2>這一場沒有錯題 🎉</h2></div>';
+      $('#one').innerHTML = `<div class="card col"><h2>共 ${facts.length} 題，看到就搶答！</h2><button class="pink" id="go">開始</button></div>`;
+      $('#go').onclick = () => drill(facts);
+      Keypad.show(k => current && current(k));
     }
-    function practise(f) {
-      let typed = '';
-      const el = $('#one');
-      el.innerHTML = `<div class="card col"><div class="question">${f.a} × ${f.b} = <span id="ans">？</span></div>
-        <h2>全班一起說答案，老師按下來</h2><div class="row" style="max-width:520px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="small white" data-k="x">清除</button></div></div>`;
-      // 位數輸入夠了就自動檢查
-      let wait = 0;
+    // 一題接一題：答對立刻換下一題；答錯立刻重打，這題最後再考一次
+    function drill(facts) {
+      const el = $('#one'), queue = [...facts], start = Date.now(), id = ++drillId, missed = new Set();
+      let f, typed = '', done = 0, busy = false;
+      el.innerHTML = `<div class="card col"><div class="row"><span id="prog"></span><span id="sec"></span></div><div class="question drill"></div>
+        <div class="row" style="max-width:640px">${[1,2,3,4,5,6,7,8,9,0].map(n => `<button class="white" data-k="${n}">${n}</button>`).join('')}<button class="white" data-k="x">清除</button></div></div>`;
+      const alive = () => drillId === id && el.isConnected;
+      const clock = setInterval(() => { if (!alive()) return clearInterval(clock); $('#sec', el).textContent = `⏱ ${Math.floor((Date.now() - start) / 1000)} 秒`; }, 200);
+      const next = () => {
+        if (!alive()) return;
+        busy = false; typed = ''; f = queue.shift();
+        if (!f) {
+          clearInterval(clock); current = null; beep('win');
+          const s = ((Date.now() - start) / 1000).toFixed(1);
+          el.innerHTML = `<div class="card col"><div class="question drill">🎉 ${s} 秒</div><h2>${facts.length} 題完成，一次就答對 ${facts.length - missed.size} 題</h2><button class="pink" id="go">再快一次！</button></div>`;
+          $('#go', el).onclick = () => drill(shuffle([...facts]));
+          return;
+        }
+        $('#prog', el).textContent = `${done} / ${facts.length}`;
+        $('.question', el).innerHTML = `${f.a} × ${f.b} = <span id="ans">？</span>`;
+      };
       current = k => {
-        clearTimeout(wait);
+        if (busy) return;
         const ans = $('#ans', el), want = String(f.a * f.b);
-        if (ans.dataset.r) { typed = ''; delete ans.dataset.r; ans.className = ''; }
         typed = k === 'x' ? '' : k === 'back' ? typed.slice(0, -1) : (typed + k).slice(0, 2);
         ans.textContent = typed || '？';
         if (typed.length < want.length) return;
-        const ok = +typed === +want; ans.dataset.r = 1; void ans.offsetWidth; ans.className = ok ? 'good pop' : 'bad shake';
-        beep(ok ? 'win' : 'no'); toast(ok ? '答對了！🎉' : '再想一想');
-        if (!ok) wait = setTimeout(() => { typed = ''; delete ans.dataset.r; ans.className = ''; ans.textContent = '？'; }, 1200);
+        busy = true;
+        const ok = typed === want; ans.className = ok ? 'good pop' : 'bad shake'; beep(ok ? 'ok' : 'no');
+        if (ok) { if (!queue.includes(f)) done++; setTimeout(next, 250); return; }
+        if (!missed.has(f)) { missed.add(f); queue.push(f); }
+        setTimeout(() => { if (!alive()) return; busy = false; typed = ''; ans.className = ''; ans.textContent = '？'; }, 500);
       };
-      $$('[data-k]', el).forEach(b => b.onclick = () => current(b.dataset.k));
-      el.scrollIntoView({ behavior: 'smooth' });
+      $$('[data-k]', el).forEach(b => b.onclick = () => current && current(b.dataset.k));
+      next();
     }
     function render() {
       if (!room || !room.meta) return;
