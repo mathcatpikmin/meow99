@@ -35,14 +35,14 @@ const Student = {
 
   enter(rk, demo) {
     const app = $('#app'), base = `rooms/${rk}`, key = `mp-team-${rk}`;
-    let room, team = demo ? null : store.sget(key), view = '', game = null, ctl = null, timers = [], lockUntil = 0, seatIdx = 0, inv = {}, look = { char: 'orange', color: COLORS[0] };
+    let room, team = demo ? null : store.sget(key), view = '', game = null, ctl = null, timers = [], turnTimers = [], lockUntil = 0, seatIdx = 0, inv = {}, look = { char: 'orange', color: COLORS[0] };
     const defaultLook = id => { const i = +id.slice(1) - 1; return { char: LOOK_KINDS[i], color: COLORS[i] }; };
     const handled = new Set(), looks = {};
     let who = null, demoItems = true;
     const lookOf = s => s.bot ? { char: 'tabby', color: '#b28dff' } : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
     const me = () => room.teams[team];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    const stop = () => { timers.forEach(clearTimeout); timers = []; ctl = null; game = null; };
+    const stop = () => { [...timers, ...turnTimers].forEach(clearTimeout); timers = []; turnTimers = []; ctl = null; game = null; };
     if (team) Net.presence(`${base}/teams/${team}/online`);
     keepAwake();
 
@@ -82,7 +82,7 @@ const Student = {
         <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}<button class="mint" id="next">我選好了</button></div>
         <div>本組座號：${nums.map(s => s.n + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
         ${t && t.wrongSeat ? '<div class="warn">已通知老師修改座號，請稍等。</div>' : ''}
-        ${demo ? `<div class="row">道具：<button class="white small ${demoItems ? 'on' : ''}" id="it">${demoItems ? '開啟' : '關閉'}</button></div><div class="row">每人駕駛：${secButtons()}</div>` : ''}
+        ${demo ? `<div class="row">道具：<button class="white small ${demoItems ? 'on' : ''}" id="it">${demoItems ? '開啟' : '關閉'}</button></div><div class="row">每人時間：${secButtons()}</div>` : ''}
         <div class="row"><button class="pink" id="ok">座號正確，全組準備好了！</button><button class="white small" id="bad">座號不對，請老師修改</button></div></div>`;
       $$('[data-s]').forEach(b => b.onclick = () => { who = +b.dataset.s; setup(); });
       $$('[data-c]').forEach(b => b.onclick = () => { looks['s' + who] = { char: b.dataset.c, color: mine.color }; setup(); });
@@ -112,11 +112,11 @@ const Student = {
 
     function startGame() {
       stop(); const m = room.meta; game = `${m.round}`; lockUntil = 0;
-      // 平板重新整理時，接著原本輪到的座號
-      const racing = m.game === 'race', per = m.cfg.perSec || 20, dur = durOf(m);
+      // 全班同一棒次（老師按繼續才換下一棒），平板重新整理也接得上
+      const racing = m.game === 'race', total = sizeOf(m.cfg);
       let botTimer;
-      const slot = () => Math.max(0, Math.floor((Net.now() - m.startAt) / 1000 / per));
-      const saved = store.sget(`mp-seat-${rk}`); seatIdx = racing ? slot() : saved && saved.round === m.round ? saved.i : 0;
+      seatIdx = m.turn || 0;
+      const meta = () => room.meta;
       app.classList.toggle('fit', true); app.classList.toggle('ice', m.game === 'penguin'); IceChoice = null;
       app.innerHTML = `<div class="hud"><div class="timer">60</div><div style="font-size:20px">${GAMES[m.game].icon} ${GAMES[m.game].name}</div><div class="turn"></div></div>
         <div class="relay" id="relay"></div><div class="arena" id="arena"></div><div class="row" id="items"></div><div class="card" id="box"></div><div class="over" id="count"></div>`;
@@ -124,26 +124,34 @@ const Student = {
       const myRun = () => ({ ...run(me(), room), round: m.round });
       const save = r => { me().run = r; Net.set(`${base}/teams/${team}/run`, r); };
       inv = {};
+      const botLater = () => {
+        clearTimeout(botTimer);
+        if (!list[seatIdx % list.length].bot) return;
+        botTimer = setTimeout(() => {
+          if (!ctl || !list[seatIdx % list.length].bot) return;
+          if (!isRunning(meta())) return botLater();
+          ctl.bot();
+        }, racing ? LEVELS[m.cfg.level].botMs * .4 : Math.min(LEVELS[m.cfg.level].botMs, 2200));
+        turnTimers.push(botTimer);
+      };
       const showTurn = () => {
-        store.sset(`mp-seat-${rk}`, { round: m.round, i: seatIdx });
         const s = list[seatIdx % list.length];
         const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${s.n} 號`;
         el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}</div>`;
         save({ ...myRun(), driver: { ...l, n: s.n || 0 } });
         el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-        clearTimeout(botTimer);
-        if (s.bot) { botTimer = setTimeout(() => { if (ctl && list[seatIdx % list.length].bot) ctl.bot(); }, racing ? LEVELS[m.cfg.level].botMs * .4 : Math.min(LEVELS[m.cfg.level].botMs, 2200)); timers.push(botTimer); }
+        botLater();
       };
       const ctx = {
         cfg: m.cfg, room: () => room, me: team,
         ask: f => { save({ ...myRun(), q: f.text || `${f.a} × ${f.b}` }); return f; },
         pause: racing ? 1500 : 2000, gapMs: racing ? 200 : 450,
         broken: () => isBroken(run(me(), room)),
-        locked: () => isBroken(run(me(), room)) || Net.now() < lockUntil || Net.now() < m.startAt || Net.now() > m.startAt + dur || room.meta.state !== 'play' || !!list[seatIdx % list.length].bot,
+        locked: () => isBroken(run(me(), room)) || Net.now() < lockUntil || !isRunning(meta()) || !!list[seatIdx % list.length].bot,
         lock: ms => lockUntil = Net.now() + ms,
-        after: (fn, ms) => { lockUntil = Net.now() + ms; later(() => { fn(); }, ms); },
+        after: (fn, ms) => { lockUntil = Net.now() + ms; turnTimers.push(setTimeout(fn, ms)); },
         answer(ok, f, byBot) {
-          if (room.meta.state !== 'play') return;
+          if (!isRunning(meta())) return;
           const r = myRun(), s = list[seatIdx % list.length];
           r.total++; r.ok = ok;
           if (ok) {
@@ -153,15 +161,13 @@ const Student = {
             if (r.tangled) { r.tangled = false; toast('毛線纏住了，這次車子沒動'); }
             else { r.pos += 1; if (r.streak % 3 === 0) { r.pos += 1; toast('連對 3 題，加速衝刺！'); } }
             if (hasItems(m.game) && m.mode === 'item' && !inv.item) { const tier = itemTier(room, team); if (r.streak % tier.every === 0) giveItem(tier); }
-            if (!racing) seatIdx++;
           } else {
             if (racing) slowDown(r); else if (m.game === 'tug') tugAnswer(r, false); else r.streak = 0;
-            if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no'); else if (!racing) seatIdx++;
+            if (!byBot) beep(racing && isBroken(r) ? 'tick' : 'no');
           }
           save(r);
           if (!ok && !byBot && f) Net.push(`${base}/teams/${team}/wrong`, { a: f.a, b: f.b, s: s.n });
-          // 電腦貓答完換下一位
-          if (ok || byBot) showTurn();
+          if (byBot) botLater();
         }
       };
       function giveItem(tier) { inv.item = pick(tier.pool); beep('item'); drawItem(); }
@@ -169,7 +175,7 @@ const Student = {
         $('#items').innerHTML = inv.item ? `<button class="mint pop">使用 ${(m.game === 'penguin' ? ICE_ITEMS : ITEMS)[inv.item]}</button>` : (m.mode === 'item' && hasItems(m.game) ? '<span class="hint">連續答對可以抽道具，落後的組抽到的更厲害！</span>' : '');
         const b = $('#items button'); if (!b) return;
         b.onclick = () => {
-          if (room.meta.state !== 'play' || Net.now() < m.startAt) return;
+          if (!isRunning(meta())) return;
           const r = myRun(), out = useItemOn(room, team, inv.item, r);
           if (!out) return toast('現在沒有目標，先留著');
           out.forEach(e => Net.push(`${base}/events`, e));
@@ -179,20 +185,32 @@ const Student = {
       drawItem();
       ctl = (Play[m.game])($('#box'), ctx);
       scoreArena($('#arena'), room, team);
-      let began = false;
+      let began = false, shownOver = '';
+      const whoAt = i => { const s = list[i % list.length]; return s.bot ? '電腦貓' : `${s.n} 號`; };
+      const over = html => { const c = $('#count'); c.style.display = html ? 'flex' : 'none'; if (html !== shownOver) { shownOver = html; c.innerHTML = html; const b = $('#resume', c); if (b) b.onclick = () => resumeGame(base, meta()); } };
       const tick = () => {
-        if (game === null || !$('#count')) return;
-        const now = Net.now(), c = $('#count');
-        if (now < m.startAt) { c.style.display = 'flex'; c.innerHTML = `<h1>${GAMES[m.game].icon} ${GAMES[m.game].name}</h1><h2>${GAMES[m.game].desc}</h2><div class="count">${Math.ceil((m.startAt - now) / 1000)}</div><h2>${list[seatIdx % list.length].n ? list[seatIdx % list.length].n + ' 號' : '電腦貓'} 先來！</h2>`; }
-        else { c.style.display = 'none'; if (!began) { began = true; showTurn(); beep('win'); } }
-        $('.timer').textContent = Math.max(0, Math.min(dur / 1000, Math.ceil((m.startAt + dur - now) / 1000)));
-        if (racing && began && now < m.startAt + dur) {
-          // 時間到就換下一位駕駛
-          if (slot() !== seatIdx) { seatIdx = slot(); lockUntil = 0; me().run = { ...myRun(), miss: 0, broken: 0 }; showTurn(); const s2 = list[seatIdx % list.length]; toast(`換 ${s2.bot ? '電腦貓' : s2.n + ' 號'}！`); beep('item'); }
-          const left = Math.ceil(per - ((now - m.startAt) / 1000) % per), nx = list[(seatIdx + 1) % list.length];
-          $('#relay').textContent = left <= 3 && now + left * 1000 < m.startAt + dur ? `再 ${left} 秒換 ${nx.bot ? '電腦貓' : nx.n + ' 號'}！` : '';
+        if (game === null || !$('#count') || !room || !room.meta) return;
+        const r = meta(), now = Net.now(), turn = r.turn || 0, p = pauseOf(r);
+        if (turn !== seatIdx) {   // 換下一位：清掉上一位的題目與狀態
+          turnTimers.forEach(clearTimeout); turnTimers = []; seatIdx = turn; lockUntil = 0; began = false;
+          me().run = { ...myRun(), miss: 0, broken: 0, streak: 0 }; $('#box').classList.remove('broken');
+          ctl = Play[m.game]($('#box'), ctx); showTurn();
         }
-        later(tick, 200);
+        if (p) {
+          began = false;
+          over(p.why === 'turn'
+            ? `<h1>⏰ 時間到！</h1><h2>下一位：${whoAt(turn + 1)}</h2>${demo ? '<button class="pink" id="resume">繼續</button>' : '<h2>👀 看老師，等老師按「繼續」</h2>'}`
+            : `<h1>⏸ 遊戲暫停</h1><h2>👀 手放下，看老師</h2>${demo ? '<button class="pink" id="resume">繼續</button>' : ''}`);
+        } else if (now < r.startAt) {
+          over(`<h1>${GAMES[m.game].icon} ${GAMES[m.game].name}</h1><h2>${GAMES[m.game].desc}</h2><div class="count">${Math.ceil((r.startAt - now) / 1000)}</div><h2>${whoAt(turn)}，準備！</h2>`);
+        } else {
+          over('');
+          if (!began) { began = true; showTurn(); beep('win'); }
+        }
+        const left = p ? Math.ceil(p.left / 1000) : Math.ceil(Math.max(0, Math.min(r.left || perOf(m.cfg), turnEnd(r) - now)) / 1000);
+        $('.timer').textContent = left;
+        $('#relay').textContent = !p && now >= r.startAt && left <= 3 && left > 0 ? (turn + 1 < total ? `再 ${left} 秒換 ${whoAt(turn + 1)}！` : `最後 ${left} 秒！`) : '';
+        later(tick, 150);
       };
       tick();
     }
@@ -213,7 +231,7 @@ const Student = {
       let title = boss ? (win ? '🎉 全班打敗魔王了！' : '魔王還剩一點點，再挑戰一次！') : place === 1 ? '🏆 第一名！' : `第 ${place} 名，很棒！`;
       if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : (d > 0) === (sideOf(team) === 'L') ? '🏆 拔河贏了！' : '差一點，下次加油！'; }
       app.classList.remove('fit'); app.innerHTML = `<h1>${title}</h1><div class="card col"><div class="bob">${chibi(t.char, t.color, 150, 'happy', outfitOf(m.game))}</div><h2>本組答對 ${r.correct} 題</h2>
-        ${demo ? `<div class="row">賽車每人駕駛：${secButtons()}</div><h2>換一個遊戲</h2><div class="row">${Object.entries(GAMES).map(([k, g]) => `<button class="white" data-g="${k}">${g.icon} ${g.name}</button>`).join('')}<button class="mint" data-item>道具：${demoItems ? '開啟' : '關閉'}</button></div><button class="white small" onclick="location.reload()">回首頁</button>` : '<h2>看大螢幕，等下一場</h2>'}</div>`;
+        ${demo ? `<div class="row">每人時間：${secButtons()}</div><h2>換一個遊戲</h2><div class="row">${Object.entries(GAMES).map(([k, g]) => `<button class="white" data-g="${k}">${g.icon} ${g.name}</button>`).join('')}<button class="mint" data-item>道具：${demoItems ? '開啟' : '關閉'}</button></div><button class="white small" onclick="location.reload()">回首頁</button>` : '<h2>看大螢幕，等下一場</h2>'}</div>`;
       $$('[data-sec]').forEach(b => b.onclick = () => { setSec(+b.dataset.sec); result(); });
       const again = g => Engine.start(rk, room, g, demoItems ? 'item' : 'normal');
       $$('[data-g]').forEach(b => b.onclick = () => again(b.dataset.g));

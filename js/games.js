@@ -1,6 +1,6 @@
 // 六款遊戲的畫面。ctx: {room(), me, ask(fact), answer(ok, fact), level, busy()}
 function arenaLanes(el, room, me, kind) {
-  const goal = GOAL[kind], ids = teamList(room).map(([id]) => id).join();
+  const goal = goalOf(room.meta), ids = teamList(room).map(([id]) => id).join();
   if (el.dataset.ids !== ids) {
     el.dataset.ids = ids;
     el.innerHTML = teamList(room).map(([id, t]) => `<div class="lane ${id === me ? 'me' : ''}" data-id="${id}">
@@ -133,13 +133,13 @@ const Play = {
   balloon(box, ctx) {
     let target, facts, left;
     const next = () => {
-      const base = newFact(ctx.cfg, null); base.b = 2 + rnd(8); target = base.a * base.b;
+      target = newTarget(ctx.cfg);
       facts = [];
-      for (let a = 2; a <= 9; a++) if (target % a === 0 && target / a <= 9 && (ctx.cfg.tables.includes(a) || ctx.cfg.tables.includes(target / a))) facts.push({ a, b: target / a });
+      for (let a = 2; a <= 9; a++) if (target % a === 0 && target / a >= 2 && target / a <= 9 && (ctx.cfg.tables.includes(a) || ctx.cfg.tables.includes(target / a))) facts.push({ a, b: target / a });
       ctx.ask({ text: `找出等於 ${target} 的氣球` });
       facts = shuffle(facts).slice(0, 4); left = facts.length;
       const all = [...facts]; let guard = 0;
-      while (all.length < 8 && guard++ < 200) { const f = newFact(ctx.cfg); if (f.a * f.b !== target && !all.some(x => x.a === f.a && x.b === f.b)) all.push(f); }
+      while (all.length < 8 && guard++ < 200) { const f = newFact(ctx.cfg); if (f.a * f.b !== target && !all.some(x => guard < 100 ? x.a * x.b === f.a * f.b : x.a === f.a && x.b === f.b)) all.push(f); }
       box.innerHTML = `<h2>戳破所有等於 <span style="font-size:1.8em;color:#ff6f91">${target}</span> 的氣球（<span class="left">${left}</span> 顆）</h2><div class="balloons">${shuffle(all).map(f => `<button class="balloon" style="background:${pick(COLORS)}55" data-a="${f.a}" data-b="${f.b}">${f.a}×${f.b}</button>`).join('')}</div>`;
       $$('.balloon', box).forEach(btn => btn.onpointerdown = () => {
         if (ctx.locked()) return;

@@ -33,7 +33,7 @@ const GAMES = {
   boss:    { name: '合力打魔王', icon: '🐲', desc: '全班一起打敗魔王' }
 };
 // 賽車一圈 40 格（答對與道具在地圖上的距離是原本的一半）
-const DURATION = 60000, GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 8;
+const GOAL = { race: 40, penguin: 18 }, TUG_GOAL = 8;
 const BOSS_SEC = { 2: '簡單（平均 2 秒答對 1 題）', 1: '正常（平均 1 秒答對 1 題）', 0.5: '困難（平均 0.5 秒答對 1 題）' };
 const LEVELS = {
   easy:   { name: '簡單', choices: 3, botMs: 6000, acc: .7 },
@@ -42,8 +42,25 @@ const LEVELS = {
 };
 const DEFAULT_CFG = { name: '二年甲班', groups: [[1,2,3,4,5],[6,7,8,9,10],[11,12,13,14,15],[16,17,18,19,20]], tables: [2,3,4,5,6,7,8,9], level: 'normal', bossSec: 1, botTeams: 0, items: true, perSec: 20 };
 const sizeOf = cfg => Math.max(1, ...cfg.groups.map(g => g.length));
-// 賽車：每人固定秒數，全組輪完才結束
-const durOf = m => m.game === 'race' ? (m.cfg.perSec || 20) * sizeOf(m.cfg) * 1000 : DURATION;
+// 全部遊戲都以時間為主：每人一棒（10／20／30 秒），全班同步換人
+const perOf = cfg => (cfg.perSec || 20) * 1000;
+const durOf = m => perOf(m.cfg) * sizeOf(m.cfg);
+// 浮冰總數隨遊戲時間增加，時間到之前不會太早跳完
+const goalOf = m => m.game === 'penguin' ? Math.max(18, Math.round(durOf(m) / 3000)) : GOAL[m.game];
+const turnEnd = m => m.startAt + (m.left || perOf(m.cfg));
+const isRunning = m => m.state === 'play' && !m.paused && Net.now() >= m.startAt && Net.now() < turnEnd(m);
+// 暫停原因：turn＝這一棒時間到；teacher＝老師按暫停
+const pauseOf = m => m.paused || (m.state === 'play' && Net.now() >= turnEnd(m) ? { why: 'turn', left: 0 } : null);
+function pauseGame(base, m) {
+  if (m.state !== 'play' || pauseOf(m)) return;
+  Net.set(`${base}/meta/paused`, { why: 'teacher', left: Math.max(1, Math.min(m.left || perOf(m.cfg), turnEnd(m) - Net.now())) });
+}
+// 老師按繼續：倒數 3 秒後開始
+function resumeGame(base, m) {
+  const p = pauseOf(m); if (!p) return;
+  const next = p.why === 'turn';
+  Net.update(base, { 'meta/turn': (m.turn || 0) + (next ? 1 : 0), 'meta/left': next ? perOf(m.cfg) : p.left, 'meta/startAt': Net.now() + 3000, 'meta/paused': null });
+}
 const ITEMS = { fish: '🐟 小魚乾加速', tiny: '🍬 小糖果', yarn: '🧶 毛線球', banana: '🍌 香蕉皮', shield: '🐾 貓掌護盾', rocket: '🚀 超級火箭', bolt: '⚡ 全場閃電', magnet: '🧲 追趕磁鐵' };
 // 浮冰用的極地道具（跳浮冰一場只有 18 塊，前進格數比賽車小）
 const ICE_ITEMS = { fish: '🐟 鮮魚加速', tiny: '🦐 小磷蝦', yarn: '❄️ 大雪球', banana: '🧊 滑溜冰', shield: '🛖 冰屋護盾', rocket: '🛷 雪橇衝刺', bolt: '🌨️ 暴風雪', magnet: '🐳 鯨魚噴水' };
@@ -87,10 +104,29 @@ const teamIds = cfg => cfg.groups.map((_, i) => 't' + (i + 1));
 const LOOK_KINDS = ['orange', 'shiba', 'rabbit', 'panda', 'penguin', 'hamster'];
 // 車道左右位置：-1（最左）到 1（最右）
 const laneX = (id, n) => n > 1 ? -1 + 2 * (+id.slice(1) - 1) / (n - 1) : 0;
-function newFact(cfg, last) {
-  let a, b, n = 0;
-  do { a = +pick(cfg.tables); b = 1 + rnd(9); } while (n++ < 20 && last && last.a === a && last.b === b);
-  return { a, b };
+// 出題：不重複（整副題目出完才重來），優先出「很多種組合」的數
+const combos = p => { let n = 0; for (let a = 2; a <= 9; a++) if (p % a === 0 && p / a >= 2 && p / a <= 9) n++; return n; };
+const byCombos = list => list.map(x => ({ x, k: combos(x.a * x.b) + Math.random() * 2.5 })).sort((m, n) => n.k - m.k).map(o => o.x);
+const decks = {};
+function draw(key, make, same) {
+  let d = decks[key];
+  if (!d || !d.list.length) d = decks[key] = { list: byCombos(make()), last: d && d.last };
+  const i = Math.max(0, d.list.findIndex(x => !d.last || !same(x, d.last)));
+  return d.last = d.list.splice(i, 1)[0];
+}
+function newFact(cfg) {
+  const make = () => cfg.tables.flatMap(a => [2,3,4,5,6,7,8,9].map(b => ({ a: +a, b })));
+  return { ...draw('q' + cfg.tables.join(''), make, (x, y) => x.a * x.b === y.a * y.b) };
+}
+// 氣球的目標數：至少有兩種算式的數
+function newTarget(cfg) {
+  const make = () => {
+    const all = cfg.tables.flatMap(a => [2,3,4,5,6,7,8,9].map(b => ({ a: +a, b })));
+    const uniq = [...new Map(all.map(f => [f.a * f.b, f])).values()], rich = uniq.filter(f => combos(f.a * f.b) > 1);
+    return rich.length ? rich : uniq;
+  };
+  const f = draw('t' + cfg.tables.join(''), make, (x, y) => x.a * x.b === y.a * y.b);
+  return f.a * f.b;
 }
 function choicesFor({ a, b }, n) {
   const ans = a * b, set = new Set([ans]);
@@ -98,11 +134,6 @@ function choicesFor({ a, b }, n) {
   for (const v of near) if (set.size < n) set.add(v);
   while (set.size < n) set.add(1 + rnd(81));
   return shuffle([...set]);
-}
-// 只呈現「幾排、每排幾個」，不寫出答案
-function dotsInto(el, a, b, delay = 260) {
-  el.innerHTML = '';
-  for (let i = 0; i < a; i++) setTimeout(() => { const d = document.createElement('div'); d.innerHTML = '<i></i>'.repeat(b); el.appendChild(d); }, i * delay);
 }
 function teamList(room) { return Object.entries(room.teams || {}).filter(([, t]) => t && (t.ready || t.bot)).sort(([x], [y]) => x.localeCompare(y)); }
 function run(t, room) { return t.run && t.run.round === room.meta.round ? t.run : { pos: 0, score: 0, streak: 0, correct: 0, total: 0 }; }
@@ -112,7 +143,7 @@ function tugDiff(room) {
   const avg = s => { const a = teamList(room).filter(([id]) => sideOf(id) === s); return a.length ? a.reduce((n, [, t]) => n + run(t, room).score, 0) / a.length : 0; };
   return avg('L') - avg('R');
 }
-const bossMax = room => Math.round(DURATION / 1000 / room.meta.cfg.bossSec);
+const bossMax = room => Math.round(durOf(room.meta) / 1000 / room.meta.cfg.bossSec);
 const bossDmg = room => teamList(room).reduce((n, [, t]) => n + run(t, room).score, 0);
 function ranking(room) {
   const g = room.meta.game;

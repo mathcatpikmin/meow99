@@ -16,6 +16,7 @@ const Engine = {
     up.events = null;
     up['meta/state'] = 'play'; up['meta/game'] = game; up['meta/mode'] = mode || 'normal';
     up['meta/round'] = round; up['meta/startAt'] = Net.now() + 4000;
+    up['meta/turn'] = 0; up['meta/left'] = perOf(room.meta.cfg); up['meta/paused'] = null;
     await Net.update(Engine.base(rk), up);
   },
   host(rk, onRoom) {
@@ -24,7 +25,12 @@ const Engine = {
     const timer = setInterval(() => {
       if (!room || !room.meta || room.meta.state !== 'play') return;
       const m = room.meta, now = Net.now();
-      if (now < m.startAt) { botNext = {}; return; }
+      if (m.paused || now < m.startAt) { botNext = {}; return; }
+      if (now >= turnEnd(m)) {   // 這一棒時間到：最後一棒就結算，否則全班暫停等老師
+        if ((m.turn || 0) + 1 >= sizeOf(m.cfg)) { if (ended !== m.round) { ended = m.round; setTimeout(() => Net.set(`${Engine.base(rk)}/meta/state`, 'result'), 700); } }
+        else Net.set(`${Engine.base(rk)}/meta/paused`, { why: 'turn', left: 0 });
+        return;
+      }
       const lv = LEVELS[m.cfg.level];
       teamList(room).forEach(([id, t]) => {
         if (!t.bot) return;
@@ -54,15 +60,6 @@ const Engine = {
         } else if (m.game === 'race') slowDown(nr); else if (m.game === 'tug') tugAnswer(nr, false); else nr.streak = 0;
         t.run = nr; Net.set(`${Engine.base(rk)}/teams/${id}/run`, nr);
       });
-      const g = m.game;
-      const done = now > m.startAt + durOf(m)
-        || (g === 'penguin' && teamList(room).some(([, t]) => run(t, room).pos >= GOAL[g]))
-        || (g === 'tug' && Math.abs(tugDiff(room)) >= TUG_GOAL)
-        || (g === 'boss' && bossDmg(room) >= bossMax(room));
-      if (done && ended !== m.round) {
-        ended = m.round;
-        setTimeout(() => Net.set(`${Engine.base(rk)}/meta/state`, 'result'), 700);
-      }
     }, 200);
     return () => { clearInterval(timer); un(); };
   }

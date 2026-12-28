@@ -29,7 +29,7 @@ function cockpitView(canvas, getRoom, me, lite) {
     if (shown === null) shown = r.pos;
     const gap = r.pos - shown; shown += gap * Math.min(1, dt * 3);
     boost += (Math.min(1, Math.max(0, gap)) - boost) * Math.min(1, dt * 6);
-    const running = room.meta.state === 'play' && Net.now() >= room.meta.startAt;
+    const running = isRunning(room.meta);
     const broken = running && isBroken(r);
     const speed = running && !broken ? (r.tangled ? 3 : 7 * Math.pow(.5, Math.min(3, r.miss || 0))) + boost * 30 : 0;   // 每秒幾段路
     cam += speed * dt;
@@ -210,7 +210,7 @@ function iceView(canvas, getRoom, me, lite) {
     if (!W || !H) return;
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const t = room.teams[me], r = run(t, room), drv = driverOf(t, room), goal = GOAL.penguin;
+    const t = room.teams[me], r = run(t, room), drv = driverOf(t, room), goal = goalOf(room.meta);
     const choosing = !lite && IceChoice;
     if (choosing) shown = r.pos;
     if (shown === null || r.pos < shown) shown = r.pos;

@@ -39,9 +39,6 @@ input,select{font:inherit;font-size:20px;padding:8px 12px;border:3px solid var(-
 .choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:760px;margin:0 auto}
 .choices button{font-size:clamp(30px,5vw,48px);padding:14px 0;background:#fff}
 @media(max-width:600px){.choices{grid-template-columns:repeat(2,1fr)}}
-.dots{display:flex;flex-direction:column;gap:5px;align-items:center;margin:8px auto;min-height:20px}
-.dots div{display:flex;gap:5px;background:#fff0c2;padding:3px 8px;border-radius:12px;animation:pop .4s}
-.dots i{width:16px;height:16px;border-radius:50%;background:#ff8a3d;display:block}
 .tug{position:relative;height:200px;background:linear-gradient(#dff4ff 60%,#bfe6a0 60%)}
 .rope{position:absolute;top:118px;left:8%;right:8%;height:10px;background:#c68b4a;border-radius:6px;transition:transform .4s}
 .side{position:absolute;bottom:14px;display:flex;transition:transform .4s}
@@ -104,8 +101,6 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #app.fit #box{padding-top:4px;padding-bottom:8px}
 #app.fit .question{font-size:clamp(30px,7vh,64px);line-height:1.2}
 #app.fit .choices button{font-size:clamp(26px,5vh,44px);padding:1vh 0}
-#app.fit .dots{margin:2px auto;min-height:0;max-height:16vh;overflow:hidden;gap:2px}
-#app.fit .dots div{padding:1px 6px}#app.fit .dots i{width:10px;height:10px}
 #app.fit>#box{width:100%;max-width:980px;align-self:center}
 #app.fit>.arena:not(.cockpit){align-self:center;width:100%;max-width:980px}
 #app.fit .choices{width:100%}
@@ -166,3 +161,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 /* 氣球：四欄永遠塞得下，不超出右邊 */
 .balloons{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2.5vw,14px);row-gap:20px;width:100%}
 .balloon{width:100%;min-width:0;padding:0;white-space:nowrap;font-size:clamp(18px,min(6vw,5vh),34px)}
+.balloons{padding:0 4px;margin-left:0;margin-right:0;max-width:100%;justify-items:center}
+.balloon{width:92%;max-width:150px}
+/* 老師的暫停／繼續 */
+.ctrl button{margin:6px}.ctrl #hold{font-size:28px;padding:8px 34px}
+#pauseMsg{text-align:center;font-size:clamp(20px,3vw,32px);color:#d63a5f}
+#count #resume{font-size:32px;padding:12px 44px}

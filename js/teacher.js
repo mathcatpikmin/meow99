@@ -38,7 +38,7 @@ const Teacher = {
         <label>魔王血量 <select id="boss">${[2, 1, .5].map(s => `<option value="${s}" ${+c.bossSec === s ? 'selected' : ''}>${BOSS_SEC[s]}</option>`).join('')}</select></label>
         <label>電腦陪玩隊伍 <select id="bots">${[0,1,2,3,4,5].map(n => `<option ${c.botTeams === n ? 'selected' : ''}>${n}</option>`).join('')}</select> 隊</label>
         <label>道具（賽車・浮冰） <select id="items"><option value="1" ${c.items !== false ? 'selected' : ''}>開啟</option><option value="0" ${c.items === false ? 'selected' : ''}>關閉</option></select></label>
-        <label>賽車每人駕駛 <select id="per">${[10,20,30].map(n => `<option value="${n}" ${(c.perSec || 20) === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></label>
+        <label>每人時間 <select id="per">${[10,20,30].map(n => `<option value="${n}" ${(c.perSec || 20) === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></label>
         <label>房間密碼（4 位數） <input id="rpw" inputmode="numeric" maxlength="4" size="6" value="${String(rnd(9000) + 1000)}"></label>
         <div class="row"><button class="white" id="save">儲存設定</button><button class="pink" id="open">開遊戲室</button></div>
         <div class="row"><button class="white small" id="hist">歷次錯題紀錄</button><button class="white small" id="out">登出</button></div>
@@ -99,8 +99,8 @@ const Teacher = {
         <div class="col"><div style="font-size:30px">房間號碼 <span style="font-size:54px;color:#ff6f91">${code}</span></div><div style="font-size:30px">密碼 <span style="font-size:54px;color:#ff6f91">${pw}</span></div>
         ${Net.live ? '' : '<div class="warn">單機測試模式：平板還連不進來</div><a href="' + url + '" target="_blank">開一個學生分頁</a>'}</div></div>
       <div class="card row" id="teams"></div>
-      <div class="card"><h2>選一個遊戲開始（賽車依每人秒數，其他 60 秒）</h2><div class="grid">${Object.entries(GAMES).map(([k, g]) => `<button class="gamecard" data-g="${k}"><span class="ico">${g.icon}</span>${g.name}<div class="hint">${g.desc}</div></button>`).join('')}</div>
-        <div class="row">賽車每人駕駛：${[10, 20, 30].map(n => `<button class="white small sec" data-n="${n}">${n} 秒</button>`).join('')}</div>
+      <div class="card"><h2>選一個遊戲開始（每人一棒，時間到全班暫停）</h2><div class="grid">${Object.entries(GAMES).map(([k, g]) => `<button class="gamecard" data-g="${k}"><span class="ico">${g.icon}</span>${g.name}<div class="hint">${g.desc}</div></button>`).join('')}</div>
+        <div class="row">每人時間：${[10, 20, 30].map(n => `<button class="white small sec" data-n="${n}">${n} 秒</button>`).join('')}</div>
         <div class="row">賽車・浮冰模式：<button class="white small md" data-m="normal">正常</button><button class="white small md" data-m="item">道具</button></div></div>
       <div class="row"><button class="white small" id="review">錯題複習</button><button class="white small" id="leave">關閉房間</button></div>`;
       if (!mode) mode = room.meta.cfg.items === false ? 'normal' : 'item';
@@ -138,8 +138,9 @@ const Teacher = {
     }
     function play() {
       const m = room.meta;
-      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><button class="white small" id="end">結束這場</button></div><div id="panels"></div><div class="arena" id="arena"></div>`;
+      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button></div><div id="pauseMsg"></div><div id="panels"></div><div class="arena" id="arena"></div>`;
       $('#end').onclick = () => Net.set(`${base}/meta/state`, 'result');
+      $('#hold').onclick = () => pauseOf(room.meta) ? resumeGame(base, room.meta) : pauseGame(base, room.meta);
     }
     function result() {
       const m = room.meta, boss = m.game === 'boss';
@@ -223,8 +224,12 @@ const Teacher = {
     const stop = Engine.host(rk, r => { room = r; render(); });
     ticker = setInterval(() => {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
-      const left = room.meta.startAt - Net.now();
-      t.textContent = left > 0 ? `預備 ${Math.ceil(left / 1000)}` : Math.max(0, Math.ceil((room.meta.startAt + durOf(room.meta) - Net.now()) / 1000));
+      const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
+      t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒`;
+      const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
+      if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
+      $('#pauseMsg').textContent = p ? (p.why === 'turn' ? '⏰ 時間到！各組已暫停，按「繼續」後倒數 3 秒' : '⏸ 老師暫停中，各組畫面已鎖住') : '';
     }, 200);
   }
 };
