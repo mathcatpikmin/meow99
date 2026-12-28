@@ -260,3 +260,59 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 /* 選組：每組卡片一樣寬 */
 .card.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%;max-width:760px;margin-left:auto;margin-right:auto}
 .card.groups>button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;margin:0;padding-left:6px;padding-right:6px}
+/* 老師遊戲畫面：上下剛好一頁，不用捲動 */
+#app.tv{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-top:6px;padding-bottom:46px}
+#app.tv>*{flex:none;margin:2px 0;max-width:none;width:100%}
+#app.tv .hud h2{margin:0;font-size:clamp(18px,3.4vh,34px)}
+#app.tv .hud .timer{font-size:clamp(22px,3.8vh,34px);padding:0 14px;line-height:1.3}
+#app.tv .ctrl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
+#app.tv .ctrl button{margin:0}#app.tv .ctrl #hold{font-size:clamp(18px,3vh,28px);padding:4px 26px}
+#app.tv #pauseMsg{font-size:clamp(16px,2.8vh,30px)}#app.tv #pauseMsg:empty{display:none}
+#app.tv #nextUp{gap:4px 12px;margin:2px 0;align-items:center;justify-content:center}
+#app.tv #nextUp .nt{width:auto;font-size:clamp(18px,3vh,32px)}
+#app.tv .nc{padding:0 10px;border-width:4px;font-size:clamp(14px,2.2vh,26px)}
+#app.tv .nc b{font-size:min(4.6vw,6.5vh)}
+#app.tv .nc .chibi{width:min(4.6vw,6.5vh)}
+#app.tv .nc>div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#app.tv>#stage{flex:1 1 0;min-height:0;display:grid;gap:10px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#app.tv>#stage.g-boss,#app.tv>#stage.g-cake{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#app.tv .g-boss>.arena,#app.tv .g-cake>.arena{order:-1}
+#app.tv #panels{margin:0;min-height:0;grid-auto-rows:minmax(0,1fr)}
+#app.tv #panels.p2{grid-template-columns:minmax(0,1fr)}
+#app.tv #panels.p4,#app.tv #panels.p6{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app.tv .panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+#app.tv .panel>.ph,#app.tv .panel>.pf{flex:none}
+#app.tv .panel canvas{flex:1 1 0;height:0;min-height:0}
+#app.tv .panel .pc{flex:1 1 0;height:0;min-height:0;overflow:hidden}
+#app.tv .panel .pc svg{max-height:100%;max-width:100%}
+#app.tv #arena{margin:0;width:100%;max-width:none;min-height:0;align-self:center;max-height:100%}
+#app.tv .g-race>#arena,#app.tv .g-boss>#arena,#app.tv .g-cake>#arena{align-self:stretch}
+#app.tv #arena .circuit{height:100%;max-height:none}
+#app.tv #arena.cakes{display:flex;flex-direction:column}#app.tv #arena .towers{flex:1;height:auto;min-height:0}
+#app.tv #arena:has(.boss){display:flex}#app.tv #arena .boss{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+#app.tv .boss .dr{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0}
+#app.tv .boss .dr>.boss-king{height:100%!important;width:100%!important;max-width:100%;max-height:100%;object-fit:contain}
+@media (orientation:portrait){#app.tv>#stage,#app.tv>#stage.g-boss,#app.tv>#stage.g-cake{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}}
+/* 老師遊戲室（QR code）：橫式一頁看完 */
+@media (orientation:landscape) and (min-width:900px){
+  #app.lob{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding-top:6px;padding-bottom:46px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"title title" "qr games" "teams games" "btns btns"}
+  #app.lob>*{margin:0;max-width:none;width:100%;min-height:0;min-width:0}
+  #app.lob>h2{grid-area:title;font-size:clamp(20px,3.6vh,34px)}
+  #app.lob>:nth-child(2){grid-area:qr;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px!important;padding:6px}
+  #app.lob .qr{flex:1 1 0;min-height:0;width:100%;display:flex;justify-content:center;padding:0;border:0;background:none}
+  #app.lob .qr svg{height:100%;width:auto;max-width:100%;background:#fff;border-radius:12px}
+  #app.lob>:nth-child(2)>.col{gap:0;flex:none;margin:0}
+  #app.lob>:nth-child(2)>.col>div{font-size:clamp(16px,2.8vh,28px)!important;margin:0}
+  #app.lob>:nth-child(2)>.col span{font-size:clamp(24px,4.6vh,48px)!important}
+  #app.lob>#teams{grid-area:teams;display:flex;justify-content:center;gap:4px;padding:6px}
+  #app.lob>#teams>div{min-width:0!important;flex:1 1 70px;font-size:clamp(12px,2vh,20px)}
+  #app.lob>#teams svg{width:auto;height:clamp(36px,8vh,80px)}
+  #app.lob>:nth-child(4){grid-area:games;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px}
+  #app.lob>:nth-child(4)>h2{margin:0;font-size:clamp(16px,2.8vh,28px)}
+  #app.lob .grid{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  #app.lob .gamecard{min-height:0;overflow:hidden;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(15px,2.8vh,28px)}
+  #app.lob .gamecard .ico{font-size:clamp(30px,8vh,80px);line-height:1.15}
+  #app.lob .gamecard .hint{font-size:clamp(12px,1.9vh,18px)}
+  #app.lob>:nth-child(4)>.row{margin:0}
+  #app.lob>:nth-child(5){grid-area:btns;margin:0}
+}

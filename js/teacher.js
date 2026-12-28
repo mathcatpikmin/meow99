@@ -24,6 +24,7 @@ const Teacher = {
     const draw = () => {
       const c = { ...DEFAULT_CFG, ...(classes[id] || {}) };
       const groups = c.groups.map(g => g.map(no).join(', '));
+      app.classList.remove('lob', 'tv');
       app.innerHTML = `<h2>${esc(name)} 的教室</h2>
       <div class="card col">
         <div class="row">班級 <select id="cls">${Object.entries({ [id]: c, ...classes }).map(([k, v]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
@@ -78,6 +79,7 @@ const Teacher = {
     };
     const history = async () => {
       const h = Object.values(await Net.get(`${root}/history`) || {}).reverse().slice(0, 30);
+      app.classList.remove('lob', 'tv');
       app.innerHTML = `<h2>歷次錯題紀錄</h2><div class="card">${h.length ? `<table><tr><th>時間</th><th>班級</th><th>遊戲</th><th>錯題（次數）</th></tr>${h.map(x => `<tr><td>${new Date(x.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.cls)}</td><td>${esc(x.game)}</td><td>${(x.wrong || []).map(w => `${w.a}×${w.b}（${w.n}）`).join('　') || '全對！'}</td></tr>`).join('')}</table>` : '<p class="hint">還沒有紀錄</p>'}</div><div class="row"><button id="back">回教室設定</button></div>`;
       $('#back').onclick = draw;
     };
@@ -88,12 +90,13 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=27`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=28`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
 
     function lobby() {
+      app.classList.remove('tv'); app.classList.add('lob');
       app.innerHTML = `<h2>🐾 掃描 QR code 進入遊戲室</h2>
       <div class="card row" style="gap:28px"><div class="qr">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
         <div class="col"><div style="font-size:30px">房間號碼 <span style="font-size:54px;color:#ff6f91">${code}</span></div><div style="font-size:30px">密碼 <span style="font-size:54px;color:#ff6f91">${pw}</span></div>
@@ -138,7 +141,8 @@ const Teacher = {
     }
     function play() {
       const m = room.meta;
-      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button></div><div id="pauseMsg"></div><div class="row" id="nextUp"></div><div id="panels"></div><div class="arena" id="arena"></div>`;
+      app.innerHTML = `<div class="hud wide"><div class="timer">60</div><h2>${GAMES[m.game].icon} ${GAMES[m.game].name}${hasItems(m.game) && m.mode === 'item' ? '（道具模式）' : ''}</h2><span id="turnNo"></span></div><div class="row ctrl"><button class="pink" id="hold">⏸ 暫停遊戲</button><button class="white small" id="end">結束這場</button><div id="pauseMsg"></div></div><div class="row" id="nextUp"></div><div id="stage" class="g-${m.game}"><div id="panels"></div><div class="arena" id="arena"></div></div>`;
+      app.classList.remove('lob'); app.classList.add('tv');   // 老師大螢幕：整個畫面剛好一頁
       if (m.game === 'cake' || m.game === 'boss') $('#panels').before($('#arena'));   // 蛋糕塔、魔王放上面，全班看得到
       $('#end').onclick = () => Net.set(`${base}/meta/state`, 'result');
       $('#hold').onclick = () => pauseOf(room.meta) ? resumeGame(base, room.meta) : pauseGame(base, room.meta);
@@ -148,6 +152,7 @@ const Teacher = {
       let title = '🏆 成績發表';
       if (boss) title = bossDmg(room) >= bossMax(room) ? '🎉 全班打敗魔王了！' : `魔王剩下 ${bossMax(room) - bossDmg(room)} 滴血，再挑戰一次！`;
       if (m.game === 'tug') { const d = tugDiff(room); title = d === 0 ? '🤝 平手！' : d > 0 ? '🏆 單數組獲勝！' : '🏆 雙數組獲勝！'; }
+      app.classList.remove('lob', 'tv');
       app.innerHTML = `<h1>${title}</h1>${m.game === 'cake' ? '<div class="arena cakes big" id="cakes"></div>' : ''}<div class="card col" ${m.game === 'cake' ? 'hidden' : ''}>${ranking(room).map((x, i) => `<div class="rank">${boss || m.game === 'tug' ? '⭐' : ['🥇', '🥈', '🥉'][i] || '🎖️'} ${chibi(x.t.char, x.t.color, 56)} ${teamName(x.id)}${x.t.bot ? '（電腦）' : ''}　答對 ${x.r.correct} 題${boss ? `　傷害 ${x.r.score}　最高 ${x.r.best || 0} 連擊` : ''}</div>`).join('')}</div>
       <div class="row"><button class="pink" id="again">再玩一次</button><button id="lobby">換遊戲</button><button class="mint" id="review">錯題複習</button></div>`;
       if (m.game === 'cake') cakeTowers($('#cakes'), room, null);
@@ -165,6 +170,7 @@ const Teacher = {
     let current = null, drillId = 0;   // 目前這一輪的按鍵處理
     function review() {
       const facts = wrongFacts(room);
+      app.classList.remove('lob', 'tv');
       app.innerHTML = `<h2>⚡ 錯題快問快答</h2>
         <div class="row"><button class="pink" id="draw">🎲 抽籤</button></div><div class="row" id="lot"></div>
         <div class="row"><button class="white small" id="seat">${showSeat ? '隱藏' : '顯示'}錯題清單</button><button class="white small" id="back">回遊戲室</button></div>
@@ -242,7 +248,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v27`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v28`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);
