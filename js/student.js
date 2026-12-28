@@ -1,7 +1,7 @@
 const Student = {
   join(code = '', pass = '') {
     const app = $('#app');
-    app.classList.remove('fit'); app.innerHTML = `<h1>🐾 九九賽車場</h1><div class="card col">
+    app.classList.remove('fit'); app.innerHTML = `<h1>🐾 乘法遊樂園</h1><div class="card col">
       <div class="row">${['orange', 'calico', 'shiba', 'rabbit', 'panda', 'penguin'].map((k, i) => `<span class="bob" style="animation-delay:${i * .15}s">${chibi(k, COLORS[i], 70)}</span>`).join('')}</div>
       <h2>小朋友進入遊戲室</h2>
       <label>房間號碼 <input id="code" inputmode="numeric" maxlength="4" size="6" value="${esc(code)}"></label>
