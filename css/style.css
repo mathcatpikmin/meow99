@@ -370,3 +370,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #app.lob>#teams>.tcard{flex:1 1 0;min-width:0;padding:2px 0;margin:0;border-width:2px;box-shadow:none;border-radius:12px;font-size:clamp(11px,1.7vh,18px);line-height:1.2}
 #app.lob>#teams>.tcard .hint{font-size:.85em}
 #app.lob>#teams>.tcard .paw{font-size:clamp(28px,5vh,48px)}
+
+#helpPick{display:flex;flex-direction:column;gap:8px;align-items:center}
+#helpPick .row{flex-wrap:wrap;gap:6px;justify-content:center}
+#helpPick .pick{padding:4px;min-width:0}
+@media (max-width:600px){#teamBox{padding:8px}}
+@media (max-width:600px){#app.lob #teams{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px}#app.lob #teams .tip{grid-column:1/-1}}

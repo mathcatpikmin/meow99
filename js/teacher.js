@@ -134,21 +134,42 @@ const Teacher = {
       el.innerHTML = teamIds(room.meta.cfg).map(id => {
         const t = (room.teams || {})[id], on = t && !t.bot && t.char, alert = t && (t.report || t.wrongSeat);
         return `<button class="tcard ${alert ? 'alert' : ''}" data-t="${id}">${on ? chibi(t.char, t.color, 70) : '<span class="paw">🐾</span>'}<span>${teamName(id)}</span>
-        <span class="hint">${t && t.report ? '❗ 組別選錯' : t && t.wrongSeat ? '❗ 座號要修改' : !on ? '等待加入' : t.online === false ? '⚠️ 離線' : t.ready ? '✅ 準備好了' : '選角色中'}</span></button>`;
-      }).join('') + '<div class="tip">👆 點組別：調整組別、座號</div>';
+        <span class="hint">${t && t.report ? '❗ 組別選錯' : t && t.wrongSeat ? '❗ 座號要修改' : !on ? '等待加入' : t.online === false ? '⚠️ 離線' : t.ready ? (t.dev ? '✅ 準備好了' : '✅ 已代選・待平板') : '選角色中'}</span></button>`;
+      }).join('') + '<div class="tip">👆 點組別：幫忙選角色、調整座號</div>';
       $$('[data-t]').forEach(b => b.onclick = () => adjust(b.dataset.t));
     }
     // 老師協助調整：改座號、解除平板、把平板換到別組
     function adjust(id) {
       const old = $('#teamBox'); if (old) old.remove();
-      const ids = teamIds(room.meta.cfg), i = ids.indexOf(id), t = (room.teams || {})[id], on = t && !t.bot && t.char;
+      const ids = teamIds(room.meta.cfg), i = ids.indexOf(id), t = (room.teams || {})[id], on = t && !t.bot && t.char && t.dev;
       const z = document.createElement('div'); z.id = 'teamBox';
       z.innerHTML = `<div class="card col"><h2>${teamName(id)}　${on ? '已有平板' : '還沒有平板'}</h2>
+        <div id="helpPick"></div>
         <label>座號 <input id="seatIn" inputmode="decimal" value="${room.meta.cfg.groups[i].map(no).join(', ')}"></label><button class="mint" id="seatOk">儲存座號</button>
         ${on ? `<div>這台平板選錯組了，換到：</div><div class="row">${ids.filter(x => x !== id).map(x => `<button class="white" data-to="${x}">${teamName(x)}</button>`).join('')}</div>
         <button class="pink" id="free">解除平板（讓孩子重選）</button>` : ''}
         <button class="white small" id="shut">✕ 關閉</button></div>`;
       app.appendChild(z);
+      // 老師代選：每個座號（含電腦 00 號）的角色與顏色
+      const nums = room.meta.cfg.groups[i] || [], crew = nums.length < sizeOf(room.meta.cfg) ? [...nums, 0] : [...nums];
+      const looks = {}; crew.forEach((n, k) => { looks['s' + n] = ((t && t.looks) || {})['s' + n] || { char: Object.keys(CHARS)[(k + (i + 1) * 2) % 10], color: COLORS[(k + i) % 6] }; });
+      let who = crew[0];
+      const draw = () => {
+        const mine = looks['s' + who], el = $('#helpPick', z);
+        el.innerHTML = `<div class="row">${crew.map(n => { const l = looks['s' + n]; return `<button class="pick ${n === who ? 'on' : ''}" data-s="${n}">${chibi(l.char, l.color, 52)}<div>${no(n)} 號</div></button>`; }).join('')}</div>
+          <div class="row">${Object.entries(CHARS).map(([k, c]) => `<button class="pick ${k === mine.char ? 'on' : ''}" data-c="${k}" aria-label="${c.name}">${chibi(k, mine.color, 44)}</button>`).join('')}</div>
+          <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}</div>
+          <button class="pink" id="readyUp">✅ 這組準備好了</button>`;
+        $$('[data-s]', el).forEach(b => b.onclick = () => { who = +b.dataset.s; draw(); });
+        $$('[data-c]', el).forEach(b => b.onclick = () => { looks['s' + who] = { char: b.dataset.c, color: mine.color }; draw(); });
+        $$('[data-col]', el).forEach(b => b.onclick = () => { looks['s' + who] = { char: mine.char, color: b.dataset.col }; draw(); });
+        $('#readyUp', el).onclick = () => {
+          const first = looks['s' + crew[0]];
+          Net.update(`${base}/teams/${id}`, { bot: false, ready: true, char: first.char, color: first.color, looks, wrongSeat: false, report: null });
+          toast(`${teamName(id)}準備好了`); z.remove();
+        };
+      };
+      draw();
       if (t && t.report) Net.set(`${base}/teams/${id}/report`, null);
       const shut = () => z.remove();
       $('#shut', z).onclick = shut;
@@ -163,7 +184,7 @@ const Teacher = {
       const free = $('#free', z); if (free) free.onclick = () => { Net.set(`${base}/teams/${id}`, null); shut(); };
       $$('[data-to]', z).forEach(b => b.onclick = () => {   // 目的組已有平板就兩台對調
         const to = b.dataset.to, a = (room.teams || {})[id], c = (room.teams || {})[to];
-        const carry = (x, k) => x && !x.bot && x.char ? { dev: x.dev, bot: false, ready: false, online: x.online !== false, char: x.char, color: x.color } : null;
+        const carry = (x, k) => x && !x.bot && x.char ? { dev: x.dev || null, bot: false, ready: false, online: x.online !== false, char: x.char, color: x.color } : null;
         Net.update(`${base}/teams`, { [to]: carry(a), [id]: carry(c) });
         toast(`已換到${teamName(to)}`); shut();
       });

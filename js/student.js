@@ -66,17 +66,18 @@ const Student = {
 
     function chooseGroup() {
       app.classList.remove('fit'); app.innerHTML = `<h1>你們是第幾組？</h1><div class="card groups">${teamIds(room.meta.cfg).map((id, i) => {
-        const t = (room.teams || {})[id], taken = t && !t.bot && t.char && t.dev !== dev;
+        const t = (room.teams || {})[id], taken = t && !t.bot && t.char && t.dev && t.dev !== dev;
         return `<button class="white ${taken ? 'taken' : ''}" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? (t.report ? '📣 已回報老師' : '🔒 已選走・點此回報老師') : '座號 ' + (room.meta.cfg.groups[i] || []).map(no).join('、')}</div></button>`;
       }).join('')}</div>`;
       $$('[data-id]').forEach(b => b.onclick = () => {
         const t = (room.teams || {})[b.dataset.id];
-        if (t && !t.bot && t.char && t.dev !== dev) {   // 已被選走：不能搶，只能回報
+        if (t && !t.bot && t.char && t.dev && t.dev !== dev) {   // 已被選走：不能搶，只能回報
           if (confirm('這一組已經被選走了。\n要回報老師「組別選錯了」嗎？')) { Net.set(`${base}/teams/${b.dataset.id}/report`, true); toast('已回報老師，請稍等'); }
           return;
         }
         team = b.dataset.id; store.sset(key, team); look = t && t.char && !t.bot ? { char: t.char, color: t.color } : defaultLook(team);
-        Net.update(`${base}/teams/${team}`, { dev, bot: false, ready: false, report: null, char: look.char, color: look.color });
+        Net.update(`${base}/teams/${team}`, { dev, bot: false, ready: !!(t && !t.bot && !t.dev && t.ready), report: null,   // 老師代選過的組別直接就緒
+           char: look.char, color: look.color });
         Net.presence(`${base}/teams/${team}/online`); view = ''; render();
       });
     }
@@ -116,7 +117,8 @@ const Student = {
       $('#bad').onclick = () => { Net.update(`${base}/teams/${team}`, { wrongSeat: true, ready: false }); toast('已通知老師'); };
     }
     function waiting() {
-      const t = me(), crew = seats();
+      const t = me(), crew = seats(); Object.keys(looks).forEach(k => delete looks[k]);   // 之後重選時以雲端為準
+      
       app.classList.remove('fit'); app.innerHTML = `<h1>準備好了！</h1><div class="card col"><div class="row">${crew.map(s => `<div class="bob">${chibi(lookOf(s).char, lookOf(s).color, 90)}<div style="text-align:center">${no(s.n)} 號</div></div>`).join('')}</div>
         <h2>看大螢幕，等老師開始遊戲</h2><button class="white small" id="change">重新選角色</button></div>`;
       $('#change').onclick = () => Net.update(`${base}/teams/${team}`, { ready: false });
