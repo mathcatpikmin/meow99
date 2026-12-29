@@ -41,6 +41,8 @@ const Student = {
     let room, team = demo ? null : store.sget(key), view = '', game = null, ctl = null, timers = [], turnTimers = [], lockUntil = 0, seatIdx = 0, inv = {}, look = { char: 'orange', color: COLORS[0] };
     const defaultLook = id => { const i = +id.slice(1) - 1; return { char: LOOK_KINDS[i], color: COLORS[i] }; };
     const handled = new Set(), looks = {};
+    // 每台平板自己的代號：組別被這台選走後，別台搶不走，只有老師能調整
+    let dev = store.get('mp-dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 10); store.set('mp-dev', dev); }
     let who = null, demoItems = true;
     const lookOf = s => s.bot ? { char: 'tabby', color: '#b28dff' } : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
     const me = () => room.teams[team];
@@ -61,14 +63,17 @@ const Student = {
 
     function chooseGroup() {
       app.classList.remove('fit'); app.innerHTML = `<h1>你們是第幾組？</h1><div class="card groups">${teamIds(room.meta.cfg).map((id, i) => {
-        const t = (room.teams || {})[id], taken = t && !t.bot && t.online !== false && t.char;
-        return `<button class="white" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? '已有平板加入' : '座號 ' + (room.meta.cfg.groups[i] || []).map(no).join('、')}</div></button>`;
+        const t = (room.teams || {})[id], taken = t && !t.bot && t.char && t.dev !== dev;
+        return `<button class="white ${taken ? 'taken' : ''}" data-id="${id}">${chibi(LOOK_KINDS[i], COLORS[i], 90)}${teamName(id)}<div class="hint">${taken ? (t.report ? '📣 已回報老師' : '🔒 已選走・點此回報老師') : '座號 ' + (room.meta.cfg.groups[i] || []).map(no).join('、')}</div></button>`;
       }).join('')}</div>`;
       $$('[data-id]').forEach(b => b.onclick = () => {
         const t = (room.teams || {})[b.dataset.id];
-        if (t && !t.bot && t.online !== false && t.char && !confirm('這一組已經有平板加入了，要改用這台嗎？')) return;
+        if (t && !t.bot && t.char && t.dev !== dev) {   // 已被選走：不能搶，只能回報
+          if (confirm('這一組已經被選走了。\n要回報老師「組別選錯了」嗎？')) { Net.set(`${base}/teams/${b.dataset.id}/report`, true); toast('已回報老師，請稍等'); }
+          return;
+        }
         team = b.dataset.id; store.sset(key, team); look = t && t.char && !t.bot ? { char: t.char, color: t.color } : defaultLook(team);
-        Net.update(`${base}/teams/${team}`, { bot: false, ready: false, char: look.char, color: look.color });
+        Net.update(`${base}/teams/${team}`, { dev, bot: false, ready: false, report: null, char: look.char, color: look.color });
         Net.presence(`${base}/teams/${team}/online`); view = ''; render();
       });
     }
@@ -297,9 +302,15 @@ const Student = {
       if (!room || !room.meta) { app.classList.remove('fit'), app.innerHTML = '<h1>房間已關閉</h1><div class="card col"><button onclick="location.href=location.pathname">回首頁</button></div>'; return; }
       room.teams = room.teams || {};
       const m = room.meta;
-      if (!team) { if (demo) { team = 't1'; look = defaultLook(team); room.teams.t1 = { bot: false, ...look }; Net.update(`${base}/teams/t1`, room.teams.t1); } else { view = 'group'; return chooseGroup(); } }
+      if (!team) { if (demo) { team = 't1'; look = defaultLook(team); room.teams.t1 = { dev, bot: false, ...look }; Net.update(`${base}/teams/t1`, room.teams.t1); } else { view = 'group'; return chooseGroup(); } }
+      // 老師把這台平板換到別組：自動跟過去
+      const moved = !demo && teamIds(m.cfg).find(id => (room.teams[id] || {}).dev === dev);
+      if (moved && moved !== team && m.state !== 'play') {
+        team = moved; store.sset(key, team); view = ''; who = null; Object.keys(looks).forEach(k => delete looks[k]);
+        Net.presence(`${base}/teams/${team}/online`);
+      }
       const t = room.teams[team];
-      if (!t || t.bot) { if (m.state === 'play') return; team = null; store.sset(key, null); view = ''; return chooseGroup(); }
+      if (!t || t.bot || (!demo && t.dev !== dev)) { if (m.state === 'play') return; team = null; store.sset(key, null); view = ''; return chooseGroup(); }
       if (m.state === 'quiz' && m.quiz) { if (view !== 'quiz' + m.quiz.id) { view = 'quiz' + m.quiz.id; stop(); lotQuiz(); } return; }
       if (!t.ready) { stop(); const sig = 'setup' + !!t.wrongSeat + JSON.stringify(m.cfg.groups); if (view !== sig) { view = sig; look = { char: t.char || look.char, color: t.color || look.color }; setup(); } return; }
       if (m.state === 'play') {

@@ -47,7 +47,9 @@ const Net = (() => {
     },
     presence(path) {
       if (!live || memoryOnly) { api.set(path, true); window.addEventListener('pagehide', () => api.set(path, false)); return; }
-      db.ref('.info/connected').on('value', s => { if (s.val()) { db.ref(path).onDisconnect().set(false); db.ref(path).set(true); } });
+      if (api.unpresence) api.unpresence();   // 換組時，舊組別不再回報上線狀態
+      const ref = db.ref('.info/connected'), h = ref.on('value', s => { if (s.val()) { db.ref(path).onDisconnect().set(false); db.ref(path).set(true); } });
+      api.unpresence = () => { ref.off('value', h); db.ref(path).onDisconnect().cancel(); };
     },
     async anon() { if (live && !auth.currentUser) await auth.signInAnonymously(); },
     uid() { return live ? auth.currentUser && auth.currentUser.uid : store.sget('mp-uid'); },

@@ -94,7 +94,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=33`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=34`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -132,20 +132,40 @@ const Teacher = {
     function teams() {
       const el = $('#teams'); if (!el) return;
       el.innerHTML = teamIds(room.meta.cfg).map(id => {
-        const t = (room.teams || {})[id], on = t && !t.bot && t.char;
-        return `<div style="text-align:center;min-width:150px">${on ? `<div class="bob">${chibi(t.char, t.color, 70)}</div>` : '<div style="font-size:56px;opacity:.35">🐾</div>'}<div>${teamName(id)}</div>
-        <div class="hint">${!on ? '等待加入' : t.online === false ? '⚠️ 離線' : t.ready ? '✅ 準備好了' : t.wrongSeat ? '❗ 座號要修改' : '選角色中'}</div>
-        ${t && t.wrongSeat ? `<button class="small pink" data-fix="${id}">修改座號</button>` : ''}</div>`;
-      }).join('');
-      $$('[data-fix]').forEach(b => b.onclick = () => {
-        const i = +b.dataset.fix.slice(1) - 1, cfg = room.meta.cfg;
-        const v = prompt(`第 ${i + 1} 組的座號`, cfg.groups[i].map(no).join(', '));
-        if (v === null) return;
-        const list = [...new Set(v.split(/[^0-9]+/).filter(Boolean).map(Number))];
+        const t = (room.teams || {})[id], on = t && !t.bot && t.char, alert = t && (t.report || t.wrongSeat);
+        return `<button class="tcard ${alert ? 'alert' : ''}" data-t="${id}">${on ? chibi(t.char, t.color, 70) : '<span class="paw">🐾</span>'}<span>${teamName(id)}</span>
+        <span class="hint">${t && t.report ? '❗ 組別選錯' : t && t.wrongSeat ? '❗ 座號要修改' : !on ? '等待加入' : t.online === false ? '⚠️ 離線' : t.ready ? '✅ 準備好了' : '選角色中'}</span></button>`;
+      }).join('') + '<div class="tip">👆 點組別：調整組別、座號</div>';
+      $$('[data-t]').forEach(b => b.onclick = () => adjust(b.dataset.t));
+    }
+    // 老師協助調整：改座號、解除平板、把平板換到別組
+    function adjust(id) {
+      const old = $('#teamBox'); if (old) old.remove();
+      const ids = teamIds(room.meta.cfg), i = ids.indexOf(id), t = (room.teams || {})[id], on = t && !t.bot && t.char;
+      const z = document.createElement('div'); z.id = 'teamBox';
+      z.innerHTML = `<div class="card col"><h2>${teamName(id)}　${on ? '已有平板' : '還沒有平板'}</h2>
+        <label>座號 <input id="seatIn" inputmode="decimal" value="${room.meta.cfg.groups[i].map(no).join(', ')}"></label><button class="mint" id="seatOk">儲存座號</button>
+        ${on ? `<div>這台平板選錯組了，換到：</div><div class="row">${ids.filter(x => x !== id).map(x => `<button class="white" data-to="${x}">${teamName(x)}</button>`).join('')}</div>
+        <button class="pink" id="free">解除平板（讓孩子重選）</button>` : ''}
+        <button class="white small" id="shut">✕ 關閉</button></div>`;
+      app.appendChild(z);
+      if (t && t.report) Net.set(`${base}/teams/${id}/report`, null);
+      const shut = () => z.remove();
+      $('#shut', z).onclick = shut;
+      $('#seatOk', z).onclick = () => {
+        const list = [...new Set($('#seatIn', z).value.split(/[^0-9]+/).filter(Boolean).map(Number))];
         if (!list.length) return toast('至少 1 個座號');
-        cfg.groups[i] = list;
+        const cfg = room.meta.cfg; cfg.groups[i] = list;
         Net.set(`${base}/meta/cfg/groups`, cfg.groups); Net.set(`teachers/${uid}/classes/${room.meta.classId}/groups`, cfg.groups);
-        Net.set(`${base}/teams/${b.dataset.fix}/wrongSeat`, false);
+        if ((room.teams || {})[id]) Net.update(`${base}/teams/${id}`, { wrongSeat: false, ready: false });
+        toast('座號已儲存'); shut(); teams();
+      };
+      const free = $('#free', z); if (free) free.onclick = () => { Net.set(`${base}/teams/${id}`, null); shut(); };
+      $$('[data-to]', z).forEach(b => b.onclick = () => {   // 目的組已有平板就兩台對調
+        const to = b.dataset.to, a = (room.teams || {})[id], c = (room.teams || {})[to];
+        const carry = (x, k) => x && !x.bot && x.char ? { dev: x.dev, bot: false, ready: false, online: x.online !== false, char: x.char, color: x.color } : null;
+        Net.update(`${base}/teams`, { [to]: carry(a), [id]: carry(c) });
+        toast(`已換到${teamName(to)}`); shut();
       });
     }
     function play() {
@@ -257,7 +277,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v33`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v34`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);

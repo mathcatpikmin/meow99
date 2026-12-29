@@ -355,3 +355,18 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 #qrZoom p b{font-size:2em;color:#ff6f91}
 #qrZoom .zu{display:block;font-size:clamp(30px,min(9vh,5vw),100px);color:#1f7fd6;white-space:nowrap}
 @media (orientation:portrait){#qrZoom{flex-direction:column;padding-right:2vw}#qrZoom .zq{width:min(92vw,62vh)}}
+/* 組別鎖定與老師調整 */
+.card.groups button.taken{opacity:.55;background:#eee}
+.tcard{display:flex;flex-direction:column;align-items:center;gap:0;min-width:120px;padding:4px;background:#fff;font-size:clamp(14px,2vh,20px)}
+.tcard .paw{font-size:clamp(32px,6vh,56px);opacity:.35}
+.tcard.alert{background:#ffd6e0;animation:shk .4s 3}
+#teams .tip{width:100%;text-align:center;font-size:clamp(12px,1.8vh,18px)}
+#app.lob>#teams{flex-wrap:wrap}#app.lob>#teams>.tcard{flex:1 1 70px;min-width:0}#app.lob>#teams>.tip{flex-basis:100%}
+#app.lob>#teams>.tcard svg{width:auto;height:clamp(32px,6.5vh,70px)}
+#teamBox{position:fixed;inset:0;z-index:40;margin:0;background:rgba(60,40,30,.45);display:flex;align-items:center;justify-content:center;padding:8px var(--safe);box-sizing:border-box}
+#teamBox .card{max-height:96vh;overflow:auto;margin:0;gap:8px}
+/* 六組排一列，QR code 保持大 */
+#app.lob>#teams{flex-wrap:wrap;row-gap:2px}
+#app.lob>#teams>.tcard{flex:1 1 0;min-width:0;padding:2px 0;margin:0;border-width:2px;box-shadow:none;border-radius:12px;font-size:clamp(11px,1.7vh,18px);line-height:1.2}
+#app.lob>#teams>.tcard .hint{font-size:.85em}
+#app.lob>#teams>.tcard .paw{font-size:clamp(28px,5vh,48px)}
