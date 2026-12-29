@@ -132,7 +132,7 @@ const Student = {
       seatIdx = m.turn || 0;
       const meta = () => room.meta;
       app.classList.toggle('fit', true); app.classList.toggle('ice', m.game === 'penguin'); IceChoice = null;
-      app.innerHTML = `<div class="hud"><div class="timer">60</div><div style="font-size:20px">${GAMES[m.game].icon} ${GAMES[m.game].name}</div><div class="turn"></div></div>
+      app.innerHTML = `<div class="hud"><div class="timer">60</div><div style="font-size:20px">${GAMES[m.game].icon} ${GAMES[m.game].name}</div><div class="place"></div><div class="turn"></div></div>
         <div class="relay" id="relay"></div><div class="arena" id="arena"></div><div class="row" id="items"></div><div class="card" id="box"></div><div class="over" id="count"></div>`;
       const list = seats();
       const myRun = () => ({ ...run(me(), room), round: m.round });
@@ -208,7 +208,7 @@ const Student = {
       let began = false, shownOver = '';
       const whoAt = i => { const s = list[i % list.length]; return `${no(s.n)} 號`; };
       // 倒數、暫停、時間到的畫面都放大顯示：第幾組、幾號在玩
-      const whoCard = (i, title) => { const s = list[i % list.length], l = lookOf(s); return `<div class="whoNow">${chibi(l.char, l.color, 110, 'happy', outfitOf(m.game))}<div><div>${title}</div><div>${teamName(team)}</div><b>${no(s.n)} 號</b></div></div>`; };
+      const whoCard = (i, title) => { const s = list[i % list.length], l = lookOf(s); return `<div class="whoNow">${chibi(l.char, l.color, 110, 'happy', outfitOf(m.game))}<div><div>${title}</div><div>${teamName(team)}</div><b>${no(s.n)} 號</b><div>目前 ${ordinal(placeOf(room, team))}</div></div></div>`; };
       const over = html => { const c = $('#count'); c.style.display = html ? 'flex' : 'none'; if (html !== shownOver) { shownOver = html; c.innerHTML = html; const b = $('#resume', c); if (b) b.onclick = () => resumeGame(base, meta()); } };
       const tick = () => {
         if (game === null || !$('#count') || !room || !room.meta) return;
@@ -231,6 +231,7 @@ const Student = {
         }
         const left = p ? Math.ceil(p.left / 1000) : Math.ceil(Math.max(0, Math.min(r.left || perOf(m.cfg), turnEnd(r) - now)) / 1000);
         $('.timer').textContent = left;
+        const rank = placeOf(room, team), pl = $('.hud .place'); if (rank && pl.textContent !== ordinal(rank)) { pl.textContent = ordinal(rank); pl.dataset.n = rank; }
         $('#relay').textContent = !p && now >= r.startAt && left <= 3 && left > 0 ? (turn + 1 < total ? `再 ${left} 秒換 ${whoAt(turn + 1)}！` : `最後 ${left} 秒！`) : '';
         later(tick, 150);
       };

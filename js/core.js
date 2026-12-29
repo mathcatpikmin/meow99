@@ -177,6 +177,14 @@ function ranking(room) {
   return teamList(room).map(([id, t]) => ({ id, t, r: run(t, room) }))
     .sort((x, y) => (g === 'race' || g === 'penguin') ? (y.r.pos - x.r.pos) || (y.r.correct - x.r.correct) : y.r.score - x.r.score);
 }
+// 目前名次（同分同名次），平板顯示 1st～6th
+function placeOf(room, id) {
+  const g = room.meta.game, list = ranking(room), me = list.find(x => x.id === id);
+  if (!me) return 0;
+  const key = r => g === 'race' || g === 'penguin' ? r.pos * 1000 + r.correct : g === 'tug' ? r.correct : r.score;
+  return 1 + list.filter(x => key(x.r) > key(me.r)).length;
+}
+const ordinal = n => n + (['st', 'nd', 'rd'][n - 1] || 'th');
 function wrongFacts(room) {
   const map = {};
   Object.entries(room.teams || {}).forEach(([id, t]) => Object.values(t.wrong || {}).forEach(w => {

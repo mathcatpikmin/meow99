@@ -379,3 +379,6 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:2px dashed #e5cdb3
 .whoNow{display:flex;align-items:center;gap:16px;background:#fff;border:5px solid var(--ink);border-radius:24px;padding:8px 24px;text-align:center;font-size:clamp(20px,4vmin,32px);font-weight:700}
 .whoNow b{display:block;font-size:clamp(56px,14vmin,120px);line-height:1.1;color:#d63a5f}
 .hud .timer{white-space:nowrap}.hud .timer::before{content:"剩下";font-size:.62em;margin-right:5px;vertical-align:.1em}
+.hud .place{font-weight:900;font-size:clamp(24px,6vmin,44px);line-height:1.2;color:var(--ink);background:#fff;border:4px solid var(--ink);border-radius:16px;padding:0 10px;font-style:italic}
+.hud .place:empty{display:none}.hud .place[data-n="1"]{background:#ffd84d}.hud .place[data-n="2"]{background:#dfe6ee}.hud .place[data-n="3"]{background:#f4c08a}
+@media (max-width:600px){#app.fit>.hud>div:nth-child(2){font-size:16px!important}.hud .place{font-size:22px;padding:0 5px;border-width:3px}}
