@@ -285,7 +285,7 @@ const Teacher = {
       // 暫停或倒數時用大號碼牌；遊戲進行中用小號碼牌預告下一棒
       const el = $('#nextUp'), big = !!p || wait > 0, next = !big || (!!p && p.why === 'turn'), i = turn + (next ? 1 : 0), last = i >= sizeOf(m.cfg);
       const left = Math.ceil((turnEnd(m) - Net.now()) / 1000), soon = !big && !last && left <= 3;
-      const title = last ? '🏁 最後一棒！' : !big ? (soon ? `⏳ 再 ${left} 秒換下一棒` : '下一棒') : next ? '👉 下一棒，請拿平板' : '👉 這一棒';
+      const title = last ? '🏁 最後一棒！' : !big ? (soon ? `⏳ 再 ${left} 秒換下一棒` : '下一棒') : next ? '👉 下一棒，請拿平板' : p && p.why === 'ready' ? '👉 第一棒，請拿平板' : '👉 這一棒';
       const html = `<div class="nt">${title}</div>` + (last ? '' : teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
         const seats = m.cfg.groups[+id.slice(1) - 1] || [], n = seats[i % sizeOf(m.cfg)] || 0;   // 0＝電腦陪玩 00 號
         const l = (t.looks || {})['s' + n] || { char: t.char, color: t.color };
@@ -299,10 +299,11 @@ const Teacher = {
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
       $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v35`;
-      const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
+      const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : p.why === 'ready' ? '▶ 正式開始' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);
-      $('#pauseMsg').textContent = p ? (p.why === 'turn' ? '⏰ 時間到！各組已暫停，按「繼續」後倒數 3 秒' : '⏸ 老師暫停中，各組畫面已鎖住') : '';
+      $('#pauseMsg').textContent = p ? (p.why === 'turn' ? '⏰ 時間到！各組已暫停，按「繼續」後倒數 3 秒' : p.why === 'ready' ? '確認各組同學拿好平板，再按「正式開始」' : '⏸ 老師暫停中，各組畫面已鎖住') : '';
+      t.classList.toggle('ready', !p && wait > 0);
     }, 200);
   }
 };

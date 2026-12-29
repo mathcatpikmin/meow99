@@ -17,7 +17,9 @@ const Engine = {
     up['meta/state'] = 'play'; up['meta/game'] = game; up['meta/mode'] = mode || 'normal';
     if (game === 'boss') { up['meta/stage'] = (room.meta.bossCount || 0) % 3; up['meta/bossCount'] = (room.meta.bossCount || 0) + 1; }   // 三關輪流挑戰
     up['meta/round'] = round; up['meta/startAt'] = Net.now() + 4000;
-    up['meta/turn'] = 0; up['meta/left'] = perOf(room.meta.cfg); up['meta/paused'] = null;
+    up['meta/turn'] = 0; up['meta/left'] = perOf(room.meta.cfg);
+    // 開場先暫停、亮出座號，等老師按「正式開始」（單機試玩直接開始）
+    up['meta/paused'] = rk === 'demo' ? null : { why: 'ready', left: perOf(room.meta.cfg) };
     await Net.update(Engine.base(rk), up);
   },
   host(rk, onRoom) {
