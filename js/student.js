@@ -45,8 +45,8 @@ const Student = {
     let dev = store.get('mp-dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 10); store.set('mp-dev', dev); }
     let who = null, demoItems = true;
     const autoLook = i => ({ char: Object.keys(CHARS)[(i + +team.slice(1) * 2) % 10], color: COLORS[(i + +team.slice(1) - 1) % 6] });
-    // 人數不足由電腦 00 號陪玩，造型和同學同一套
-    const botLook = () => (me().looks || {}).s0 || autoLook(seats().filter(s => !s.bot).length);
+    // 人數不足由 00 號陪玩，造型固定是紫色電腦貓
+    const botLook = () => BOT_LOOK;
     const lookOf = s => s.bot ? botLook() : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
     const me = () => room.teams[team];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -109,7 +109,6 @@ const Student = {
       $('#ok').onclick = () => {
         if (left && !demo && !confirm(`還有 ${left} 位沒選角色，要用現在的樣子嗎？`)) return;
         const all = {}; nums.forEach(s => { const l = looks['s' + s.n]; all['s' + s.n] = { char: l.char, color: l.color }; });
-        if (bots) all.s0 = autoLook(nums.length);
         const first = all['s' + nums[0].n];
         Net.update(`${base}/teams/${team}`, { char: first.char, color: first.color, looks: all, bot: false, ready: true, wrongSeat: false });
         if (demo) Engine.start(rk, { ...room, teams: { ...room.teams, [team]: { ready: true } } }, 'race', demoItems ? 'item' : 'normal');

@@ -184,6 +184,7 @@ function placeOf(room, id) {
   const key = r => g === 'race' || g === 'penguin' ? r.pos * 1000 + r.correct : g === 'tug' ? r.correct : r.score;
   return 1 + list.filter(x => key(x.r) > key(me.r)).length;
 }
+const BOT_LOOK = { char: 'tabby', color: '#b28dff' };
 const ordinal = n => n + (['st', 'nd', 'rd'][n - 1] || 'th');
 function wrongFacts(room) {
   const map = {};

@@ -94,7 +94,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=35`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=36`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -150,8 +150,8 @@ const Teacher = {
         <button class="pink" id="free">解除平板（讓孩子重選）</button>` : ''}
         <button class="white small" id="shut">✕ 關閉</button></div>`;
       app.appendChild(z);
-      // 老師代選：每個座號（含電腦 00 號）的角色與顏色
-      const nums = room.meta.cfg.groups[i] || [], crew = nums.length < sizeOf(room.meta.cfg) ? [...nums, 0] : [...nums];
+      // 老師代選：每個座號的角色與顏色（00 號固定是電腦貓，不用選）
+      const crew = [...(room.meta.cfg.groups[i] || [])];
       const looks = {}; crew.forEach((n, k) => { looks['s' + n] = ((t && t.looks) || {})['s' + n] || { char: Object.keys(CHARS)[(k + (i + 1) * 2) % 10], color: COLORS[(k + i) % 6] }; });
       let who = crew[0];
       const draw = () => {
@@ -288,7 +288,7 @@ const Teacher = {
       const title = last ? '🏁 最後一棒！' : !big ? (soon ? `⏳ 再 ${left} 秒換下一棒` : '下一棒') : next ? '👉 下一棒，請拿平板' : p && p.why === 'ready' ? '👉 第一棒，請拿平板' : '👉 這一棒';
       const html = `<div class="nt">${title}</div>` + (last ? '' : teamList(room).filter(([, t]) => !t.bot).map(([id, t]) => {
         const seats = m.cfg.groups[+id.slice(1) - 1] || [], n = seats[i % sizeOf(m.cfg)] || 0;   // 0＝電腦陪玩 00 號
-        const l = (t.looks || {})['s' + n] || { char: t.char, color: t.color };
+        const l = n ? (t.looks || {})['s' + n] || { char: t.char, color: t.color } : BOT_LOOK;
         return `<div class="nc">${chibi(l.char, l.color, 70, 'happy', outfitOf(m.game))}<div><div>${teamName(id)}</div><b>${no(n)} 號</b></div></div>`;
       }).join(''));
       el.classList.toggle('mini', !big);
@@ -298,7 +298,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v35`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v36`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : p.why === 'ready' ? '▶ 正式開始' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);
