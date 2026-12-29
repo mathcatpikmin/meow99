@@ -184,8 +184,8 @@ function placeOf(room, id) {
   const key = r => g === 'race' || g === 'penguin' ? r.pos * 1000 + r.correct : g === 'tug' ? r.correct : r.score;
   return 1 + list.filter(x => key(x.r) > key(me.r)).length;
 }
-const APP_VER = 'v37';
-const credit = () => `<div class="credit">${APP_VER}　©️貓咪老師 製作</div>`;
+const APP_VER = 'v38';
+const credit = () => `<div class="credit">©️貓咪老師 ${APP_VER}</div>`;
 const BOT_LOOK = { char: 'tabby', color: '#b28dff' };
 const ordinal = n => n + (['st', 'nd', 'rd'][n - 1] || 'th');
 function wrongFacts(room) {
