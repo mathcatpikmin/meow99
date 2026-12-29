@@ -20,7 +20,11 @@ const Teacher = {
   async home(uid, name) {
     const app = $('#app'), root = `teachers/${uid}`;
     let classes = await Net.get(`${root}/classes`) || {};
-    let id = Object.keys(classes)[0] || 'c1';
+    let id = Object.keys(classes).find(k => String(classes[k].name).replace(/\s/g, '') === PRESET_CLASS.name) || 'c213';
+    if (!classes[id] || classes[id].preset !== PRESET_CLASS.stamp) {
+      classes[id] = { ...DEFAULT_CFG, ...classes[id], name: PRESET_CLASS.name, groups: PRESET_CLASS.groups, botTeams: 0, preset: PRESET_CLASS.stamp };
+      Net.set(`${root}/classes/${id}`, classes[id]);
+    }
     const draw = () => {
       const c = { ...DEFAULT_CFG, ...(classes[id] || {}) };
       const groups = c.groups.map(g => g.map(no).join(', '));
@@ -67,7 +71,7 @@ const Teacher = {
       const c = read();
       if (!c.tables.length) { toast('請至少選一種乘法'); return null; }
       if (c.groups.some(g => !g.length)) { toast('每組至少填 1 個座號'); return null; }
-      classes[id] = c; Net.set(`${root}/classes/${id}`, c); return c;
+      c.preset = (classes[id] || {}).preset || null; classes[id] = c; Net.set(`${root}/classes/${id}`, c); return c;
     };
     const open = async () => {
       const cfg = persist(); if (!cfg) return;
@@ -90,7 +94,7 @@ const Teacher = {
     const app = $('#app'), base = `rooms/${rk}`, [code, pw] = rk.split('-');
     keepAwake();
     let room, view = '', mode = null, showSeat = false, savedRound = 0, seen = null, ticker;
-    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=32`;   // v：避免平板開到暫存的舊版
+    const url = `${location.origin}${location.pathname}?r=${code}&p=${pw}&v=33`;   // v：避免平板開到暫存的舊版
     const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const leave = () => { stop(); clearInterval(ticker); store.sset('mp-host', null); Teacher.home(uid, name); };
     const toLobby = () => Net.set(`${base}/meta/state`, 'lobby');
@@ -253,7 +257,7 @@ const Teacher = {
       const t = $('.timer'); if (!t || !room || room.meta.state !== 'play') return;
       const m = room.meta, p = pauseOf(m), wait = m.startAt - Net.now(), total = sizeOf(m.cfg), turn = m.turn || 0;
       t.textContent = p ? Math.ceil(p.left / 1000) : wait > 0 ? `預備 ${Math.ceil(wait / 1000)}` : Math.max(0, Math.ceil((turnEnd(m) - Net.now()) / 1000));
-      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v32`;
+      $('#turnNo').textContent = `第 ${turn + 1} / ${total} 棒・v33`;
       const b = $('#hold'), label = p ? (p.why === 'turn' ? '▶ 繼續（下一棒）' : '▶ 繼續') : '⏸ 暫停遊戲';
       if (b.textContent !== label) { b.textContent = label; b.className = p ? 'mint pop' : 'pink'; if (p) beep('item'); }
       nextUp(m, p, turn, wait);

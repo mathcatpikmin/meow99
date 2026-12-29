@@ -50,6 +50,8 @@ const LEVELS = {
 };
 const DEFAULT_CFG = { name: '二年甲班', groups: [[1,2,3,4,5],[6,7,8,9,10],[11,12,13,14,15],[16,17,18,19,20]], tables: [2,3,4,5,6,7,8,9], level: 'normal', bossSec: 1, botTeams: 0, items: true, perSec: 20 };
 const no = n => String(n).padStart(2, '0');   // 座號一律兩位數：01、02…
+// 老師登入時自動準備好的班級（只放座號）。stamp 相同就不再覆蓋，老師之後自己改的設定會保留
+const PRESET_CLASS = { stamp: '20261229', name: '二年13班', groups: [[7,9,14],[21,6,5,19],[20,11,3,18],[16,2,12,23],[10,1,8,17],[22,13,4,15]] };
 const sizeOf = cfg => Math.max(1, ...cfg.groups.map(g => g.length));
 // 全部遊戲都以時間為主：每人一棒（10／20／30 秒），全班同步換人
 const perOf = cfg => (cfg.perSec || 20) * 1000;
