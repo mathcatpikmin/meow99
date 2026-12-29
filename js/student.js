@@ -11,7 +11,7 @@ const Student = {
       <button class="mint" id="go">進入遊戲室</button>
       <div class="row"><button class="white small" id="demo">單機試玩（電腦陪玩）</button><button class="white small" id="teach">老師登入</button></div>
       ${Net.live ? '' : '<div class="warn">目前是單機測試模式：只有同一台電腦的分頁能互相連線。</div>'}
-    </div>`;
+    </div>${credit()}`;
     $('#go').onclick = async () => {
       const c = $('#code').value.trim(), p = $('#pw').value.trim();
       if (!/^\d{4}$/.test(c) || !/^\d{4}$/.test(p)) return toast('請輸入 4 位數的房間號碼和密碼');
