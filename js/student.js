@@ -207,6 +207,8 @@ const Student = {
       scoreArena($('#arena'), room, team);
       let began = false, shownOver = '';
       const whoAt = i => { const s = list[i % list.length]; return `${no(s.n)} 號`; };
+      // 倒數、暫停、時間到的畫面都放大顯示：第幾組、幾號在玩
+      const whoCard = (i, title) => { const s = list[i % list.length], l = lookOf(s); return `<div class="whoNow">${chibi(l.char, l.color, 110, 'happy', outfitOf(m.game))}<div><div>${title}</div><div>${teamName(team)}</div><b>${no(s.n)} 號</b></div></div>`; };
       const over = html => { const c = $('#count'); c.style.display = html ? 'flex' : 'none'; if (html !== shownOver) { shownOver = html; c.innerHTML = html; const b = $('#resume', c); if (b) b.onclick = () => resumeGame(base, meta()); } };
       const tick = () => {
         if (game === null || !$('#count') || !room || !room.meta) return;
@@ -219,10 +221,10 @@ const Student = {
         if (p) {
           began = false;
           over(p.why === 'turn'
-            ? `<h1>⏰ 時間到！</h1><h2>下一位：${whoAt(turn + 1)}</h2>${demo ? '<button class="pink" id="resume">繼續</button>' : '<h2>👀 看老師，等老師按「繼續」</h2>'}`
-            : `<h1>⏸ 遊戲暫停</h1><h2>👀 手放下，看老師</h2>${demo ? '<button class="pink" id="resume">繼續</button>' : ''}`);
+            ? `<h1>⏰ 時間到！</h1>${turn + 1 < total ? whoCard(turn + 1, '下一位') : whoCard(turn, '最後一位完成')}${demo ? '<button class="pink" id="resume">繼續</button>' : '<h2>👀 看老師，等老師按「繼續」</h2>'}`
+            : `<h1>⏸ 遊戲暫停</h1>${whoCard(turn, '現在遊玩')}<h2>👀 手放下，看老師</h2>${demo ? '<button class="pink" id="resume">繼續</button>' : ''}`);
         } else if (now < r.startAt) {
-          over(`<h1>${GAMES[m.game].icon} ${GAMES[m.game].name}</h1><h2>${GAMES[m.game].desc}</h2><div class="count">${Math.ceil((r.startAt - now) / 1000)}</div><h2>${whoAt(turn)}，準備！</h2>`);
+          over(`<h1>${GAMES[m.game].icon} ${GAMES[m.game].name}</h1><h2>${GAMES[m.game].desc}</h2><div class="count">${Math.ceil((r.startAt - now) / 1000)}</div>${whoCard(turn, '準備上場')}`);
         } else {
           over('');
           if (!began) { began = true; showTurn(); beep('win'); }
