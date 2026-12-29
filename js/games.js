@@ -34,7 +34,7 @@ function teamPanels(el, room) {
       if (p.dataset.look !== d.char + d.color + room.meta.game) { p.dataset.look = d.char + d.color + room.meta.game; $('.pc', p).innerHTML = chibi(d.char, d.color, 90, 'happy', outfitOf(room.meta.game)); }
       if (room.meta.game === 'tug') { const w = Math.round(80 * tugSize(r)), svg = $('.pc svg', p); svg.setAttribute('width', w); svg.setAttribute('height', w * 1.25); }
     }
-    const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : room.meta.game === 'balloon' ? `🎯 ${r.score} 鏢` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n ? `　${no(d.n)} 號` : ''}</span>`;
+    const head = `<b class="rk">${room.meta.game === 'boss' ? `⚔️ ${r.score}${r.streak >= 2 ? `　🔥${r.streak} 連擊${r.streak >= 10 ? ' ×' + comboMult(r.streak) : ''}` : ''}` : room.meta.game === 'cake' ? `🍰 ${r.score} 層` : room.meta.game === 'balloon' ? `🎯 ${r.score} 鏢` : `${['🥇', '🥈', '🥉'][rank - 1] || ''} 第 ${rank} 名`}</b><span>${teamName(id)}${t.bot ? '（電腦）' : d.n != null ? `　${no(d.n)} 號` : ''}</span>`;
     const foot = `<span class="pq">${esc(r.q || '準備中')}</span><span class="${r.ok === true ? 'good' : r.ok === false ? 'bad' : ''}">${race && isBroken(r) ? '🔧 拋錨' : room.meta.game === 'penguin' && isFrozen(r) ? '🧊 結冰' : room.meta.game === 'balloon' && isOuch(r) ? '🤕 好痛' : r.ok === true ? '✔ 答對' : r.ok === false ? '✘ 答錯' : ''}</span><span>答對 ${r.correct} / ${r.total}</span>`;
     if ($('.ph', p).innerHTML !== head) $('.ph', p).innerHTML = head;
     if ($('.pf', p).innerHTML !== foot) $('.pf', p).innerHTML = foot;

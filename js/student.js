@@ -44,7 +44,10 @@ const Student = {
     // 每台平板自己的代號：組別被這台選走後，別台搶不走，只有老師能調整
     let dev = store.get('mp-dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 10); store.set('mp-dev', dev); }
     let who = null, demoItems = true;
-    const lookOf = s => s.bot ? { char: 'tabby', color: '#b28dff' } : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
+    const autoLook = i => ({ char: Object.keys(CHARS)[(i + +team.slice(1) * 2) % 10], color: COLORS[(i + +team.slice(1) - 1) % 6] });
+    // 人數不足由電腦 00 號陪玩，造型和同學同一套
+    const botLook = () => (me().looks || {}).s0 || autoLook(seats().filter(s => !s.bot).length);
+    const lookOf = s => s.bot ? botLook() : ((me().looks || {})['s' + s.n] || { char: me().char, color: me().color });
     const me = () => room.teams[team];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     const stop = () => { [...timers, ...turnTimers].forEach(clearTimeout); timers = []; turnTimers = []; ctl = null; game = null; Keypad.hide(); };
@@ -57,7 +60,7 @@ const Student = {
     const seats = () => {
       const g = room.meta.cfg.groups, mine = (g[+team.slice(1) - 1] || []).map(n => ({ n }));
       const size = Math.max(...g.map(x => x.length), mine.length, 1);
-      while (mine.length < size) mine.push({ bot: true });
+      while (mine.length < size) mine.push({ bot: true, n: 0 });
       return mine;
     };
 
@@ -88,7 +91,7 @@ const Student = {
         <h2>👉 ${no(who)} 號同學請選擇喜歡的角色與顏色</h2>
         <div class="row">${Object.entries(CHARS).map(([k, c]) => `<button class="pick ${k === mine.char ? 'on' : ''}" data-c="${k}">${chibi(k, mine.color, 44)}<div style="font-size:13px">${c.name}</div></button>`).join('')}</div>
         <div class="row">${COLORS.map(c => `<button class="swatch ${c === mine.color ? 'on' : ''}" style="background:${c}" data-col="${c}" aria-label="顏色"></button>`).join('')}<button class="mint" id="next">我選好了</button></div>
-        <div>本組座號：${nums.map(s => no(s.n) + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 電腦貓 ${bots} 位` : ''}</div>
+        <div>本組座號：${nums.map(s => no(s.n) + ' 號').join('、') || '（沒有）'}${bots ? `　＋ 00 號（電腦陪玩）${bots > 1 ? ` ${bots} 位` : ''}` : ''}</div>
         ${t && t.wrongSeat ? '<div class="warn">已通知老師修改座號，請稍等。</div>' : ''}
         ${demo ? `<div class="row">道具：<button class="white small ${demoItems ? 'on' : ''}" id="it">${demoItems ? '開啟' : '關閉'}</button></div><div class="row">每人時間：${secButtons()}</div>` : ''}
         <div class="row"><button class="pink" id="ok">座號正確，全組準備好了！</button><button class="white small" id="bad">座號不對，請老師修改</button></div></div>`;
@@ -105,6 +108,7 @@ const Student = {
       $('#ok').onclick = () => {
         if (left && !demo && !confirm(`還有 ${left} 位沒選角色，要用現在的樣子嗎？`)) return;
         const all = {}; nums.forEach(s => { const l = looks['s' + s.n]; all['s' + s.n] = { char: l.char, color: l.color }; });
+        if (bots) all.s0 = autoLook(nums.length);
         const first = all['s' + nums[0].n];
         Net.update(`${base}/teams/${team}`, { char: first.char, color: first.color, looks: all, bot: false, ready: true, wrongSeat: false });
         if (demo) Engine.start(rk, { ...room, teams: { ...room.teams, [team]: { ready: true } } }, 'race', demoItems ? 'item' : 'normal');
@@ -112,7 +116,7 @@ const Student = {
       $('#bad').onclick = () => { Net.update(`${base}/teams/${team}`, { wrongSeat: true, ready: false }); toast('已通知老師'); };
     }
     function waiting() {
-      const t = me(), crew = seats().filter(s => !s.bot);
+      const t = me(), crew = seats();
       app.classList.remove('fit'); app.innerHTML = `<h1>準備好了！</h1><div class="card col"><div class="row">${crew.map(s => `<div class="bob">${chibi(lookOf(s).char, lookOf(s).color, 90)}<div style="text-align:center">${no(s.n)} 號</div></div>`).join('')}</div>
         <h2>看大螢幕，等老師開始遊戲</h2><button class="white small" id="change">重新選角色</button></div>`;
       $('#change').onclick = () => Net.update(`${base}/teams/${team}`, { ready: false });
@@ -144,7 +148,7 @@ const Student = {
       };
       const showTurn = () => {
         const s = list[seatIdx % list.length];
-        const l = lookOf(s), el = $('.turn'), label = s.bot ? '電腦貓' : `${no(s.n)} 號`;
+        const l = lookOf(s), el = $('.turn'), label = `${no(s.n)} 號`;
         el.innerHTML = `${chibi(l.char, l.color, 40, 'happy', outfitOf(m.game))}<div>${teamName(team)}<br>${label}</div>`;
         save({ ...myRun(), driver: { ...l, n: s.n || 0 } });
         el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -200,7 +204,7 @@ const Student = {
       ctl = (Play[m.game])($('#box'), ctx);
       scoreArena($('#arena'), room, team);
       let began = false, shownOver = '';
-      const whoAt = i => { const s = list[i % list.length]; return s.bot ? '電腦貓' : `${no(s.n)} 號`; };
+      const whoAt = i => { const s = list[i % list.length]; return `${no(s.n)} 號`; };
       const over = html => { const c = $('#count'); c.style.display = html ? 'flex' : 'none'; if (html !== shownOver) { shownOver = html; c.innerHTML = html; const b = $('#resume', c); if (b) b.onclick = () => resumeGame(base, meta()); } };
       const tick = () => {
         if (game === null || !$('#count') || !room || !room.meta) return;

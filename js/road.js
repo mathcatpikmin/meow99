@@ -78,7 +78,7 @@ function cockpitView(canvas, getRoom, me, lite) {
       if (img.complete) g.drawImage(img, cx - cw * .38, y - cw * 1.1, cw * .76, cw * .95);
       g.fillStyle = '#333'; g.fillRect(cx - cw * .55, y - cw * .22, cw * .2, cw * .22); g.fillRect(cx + cw * .35, y - cw * .22, cw * .2, cw * .22);
       g.fillStyle = drv2.color; g.beginPath(); g.roundRect ? g.roundRect(cx - cw / 2, y - cw * .45, cw, cw * .33, cw * .1) : g.rect(cx - cw / 2, y - cw * .45, cw, cw * .33); g.fill();
-      g.fillStyle = '#fff'; g.font = `bold ${Math.max(9, cw * .2)}px sans-serif`; g.textAlign = 'center'; g.fillText(teamName(id) + (drv2.n ? ` ${no(drv2.n)}號` : ''), cx, y - cw * .2);
+      g.fillStyle = '#fff'; g.font = `bold ${Math.max(9, cw * .2)}px sans-serif`; g.textAlign = 'center'; g.fillText(teamName(id) + (drv2.n != null ? ` ${no(drv2.n)}號` : ''), cx, y - cw * .2);
     });
     // 加速線
     if (boost > .08) { g.strokeStyle = `rgba(255,255,255,${boost})`; g.lineWidth = 3; for (let k = 0; k < 18; k++) { const an = Math.random() * Math.PI * 2, r1 = W * (.3 + Math.random() * .2); g.beginPath(); g.moveTo(W / 2 + Math.cos(an) * r1, hor + Math.sin(an) * r1 * .6); g.lineTo(W / 2 + Math.cos(an) * r1 * 1.4, hor + Math.sin(an) * r1 * .84); g.stroke(); } }
@@ -104,7 +104,7 @@ function cockpitView(canvas, getRoom, me, lite) {
     const k = Math.max(1, Math.min(2.2, Math.min(W, H * 1.4) / 360));
     g.font = `bold ${15 * k}px sans-serif`; g.textAlign = 'left';
     [`時速 ${Math.round(speed * 4)} 公里`, `第 ${Math.floor(r.pos / GOAL.race) + 1} 圈`].forEach((s, i) => { const y = H - 10 - (i + 1) * 24 * k - i * 4; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(12, y, 116 * k, 24 * k); g.fillStyle = '#5a3b2e'; g.fillText(s, 12 + 8 * k, y + 17 * k); });
-    if (drv.n) { g.fillStyle = '#fff'; g.fillRect(W - mw - 12, mw * .8 + 14, mw, 24 * k); g.fillStyle = '#5a3b2e'; g.textAlign = 'center'; g.fillText(`${no(drv.n)} 號`, W - mw / 2 - 12, mw * .8 + 14 + 18 * k); }
+    if (drv.n != null) { g.fillStyle = '#fff'; g.fillRect(W - mw - 12, mw * .8 + 14, mw, 24 * k); g.fillStyle = '#5a3b2e'; g.textAlign = 'center'; g.fillText(`${no(drv.n)} 號`, W - mw / 2 - 12, mw * .8 + 14 + 18 * k); }
     if (r.tangled) { g.font = `${H * .25}px sans-serif`; g.textAlign = 'center'; g.fillText('🧶', W * .22, H * .8); }
     if (r.shield) { g.strokeStyle = 'rgba(120,220,255,.85)'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); }
   }
@@ -299,7 +299,7 @@ function iceView(canvas, getRoom, me, lite) {
     const fs = Math.max(14, u * .07), msg = left > 0 ? `還有 ${Math.ceil(left)} 塊浮冰` : '到達終點！';
     g.font = `bold ${fs}px sans-serif`;
     text(msg, 14 + g.measureText(msg).width / 2, H - 14, fs);
-    if (drv.n) { g.font = `bold ${fs}px sans-serif`; text(`${no(drv.n)} 號`, W - 14 - g.measureText(`${no(drv.n)} 號`).width / 2, H - 14, fs); }
+    if (drv.n != null) { g.font = `bold ${fs}px sans-serif`; text(`${no(drv.n)} 號`, W - 14 - g.measureText(`${no(drv.n)} 號`).width / 2, H - 14, fs); }
   }
   requestAnimationFrame(frame);
 }
